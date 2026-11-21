@@ -10,6 +10,8 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
 from src.core.models import ThemeInput, Work
 from src.openalex.client import OpenAlexClient, OpenAlexConfig, OpenAlexError, refused_for_length
 from src.openalex.parser import normalize_results
+from src.fulltext.http import HttpFetcher
+from src.openalex.abstract_lookup import lookup_abstract
 from src.pipeline.filter import filter_retracted, filter_has_abstract, limit_count
 from src.pipeline.bridges import annotate_bridge_signals
 from src.pipeline.query import (
@@ -101,6 +103,7 @@ class CollectConfig:
     # property of the endpoint, not of a facet: the first facet absorbs the warm-up, the rest
     # then pass. 0 = off (3 quick attempts, then the facet is reported as 取得失敗).
     facet_gateway_patience_sec: float = 180.0
+    recover_missing_abstracts: bool = False
 
 
 class Collector:
@@ -1222,6 +1225,8 @@ def _collect_track_b_semantic(
     buckets: List[List[Work]] = []
     stats: List[Dict[str, Any]] = []
     valid_facets = 0
+    abstract_cache = {}
+    abstract_fetcher = HttpFetcher(timeout_sec=6, max_retries=1) if cfg.recover_missing_abstracts else None
     client_cfg = getattr(collector.client, "config", None)
     if client_cfg is not None:
         client_cfg.gateway_patience_sec = max(0.0, cfg.facet_gateway_patience_sec)
@@ -1308,12 +1313,24 @@ def _collect_track_b_semantic(
                 rec["supplement_excluded_head"] = [
                     {"id": w.id, "title": w.title or ""} for w in supplements[:SUPPLEMENT_EXCLUDED_HEAD]]
                 kept_home = [w for w in kept_home if not is_supplement_title(w.title)]
+        lookups_left = 3
         for w in kept_home:
             # F-67 (survey 2026-10-22): a paper and its conference abstract came back as
             # "Gaze behavior as a visual cue to animacy." and the same title without the period.
             # Compared without punctuation here only; the history keys keep _norm_title as is.
             # F-69: and without a short version tail ("… . Working paper").
             norm_title = _title_match_key(w.title)
+            norm_doi = _norm_doi(w.doi)
+            if (abstract_fetcher and not w.abstract and norm_doi.startswith("10.")
+                    and norm_doi not in seen_dois and norm_title not in seen_titles and w.id not in seen_ids):
+                if norm_doi not in abstract_cache and lookups_left:
+                    lookups_left -= 1
+                    rec["abstract_lookups"] = rec.get("abstract_lookups", 0) + 1
+                    abstract_cache[norm_doi] = lookup_abstract(norm_doi, abstract_fetcher)
+                if abstract_cache.get(norm_doi):
+                    w.abstract = abstract_cache[norm_doi]
+                    w.source_meta = {**(w.source_meta or {}), "abstract_source": "OpenAIRE"}
+                    rec["abstract_recovered"] = rec.get("abstract_recovered", 0) + 1
             held_at = seen_title_at.get(norm_title) if norm_title else None
             if held_at is not None and w.id not in seen_ids and w.abstract:
                 # Same title as a kept record: one slot, held by the better record (as F-52).
@@ -1327,7 +1344,6 @@ def _collect_track_b_semantic(
                         held.source_meta or {}).get("serendipity_facet", f"[{facet_no}] {facet.domain}")}
                     held_bucket[pos] = w
                 continue
-            norm_doi = _norm_doi(w.doi)
             if (w.id not in seen_ids and w.abstract
                     and not (norm_title and norm_title in seen_titles)
                     and not (norm_doi and norm_doi in seen_dois)):

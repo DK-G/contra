@@ -213,6 +213,8 @@ def _write_saturation_report(out_dir: Path, theme, track_b_works: list, diag: di
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Contra CLI")
+    parser.add_argument("--recover-missing-abstracts", action="store_true",
+                        help="In semantic Track B collection, look up missing abstracts by DOI in OpenAIRE (up to three per facet).")
     parser.add_argument("--input", help="Path to input JSON")
     parser.add_argument("--out", help="Output directory")
     parser.add_argument("--openalex-test", action="store_true", help="Test OpenAlex API")
@@ -335,7 +337,8 @@ def main(argv: list[str]) -> int:
         gen_mode = "llm"
     use_llm = gen_mode == "llm"
 
-    config = CollectConfig(per_page=args.per_page, max_pages=args.max_pages, mailto=args.mailto)
+    config = CollectConfig(per_page=args.per_page, max_pages=args.max_pages, mailto=args.mailto,
+                           recover_missing_abstracts=args.recover_missing_abstracts)
     track_a_pool_size = args.track_a_pool_size or max(args.track_a_count * 2, 10)
     git_config = GitCollectConfig(
         per_page=track_a_pool_size,

@@ -109,6 +109,28 @@ def test_collect_from_spec_empty_spec_makes_no_call(monkeypatch):
     assert out == [] and client.calls == []          # empty spec -> no API call at all
 
 
+def test_abstract_lookup_budget_skips_home_and_history(monkeypatch):
+    rows = [_raw(f"W{i}", "17" if i == 0 else "28") for i in range(6)]
+    for row in rows:
+        row.pop("abstract_inverted_index")
+        row["doi"] = f"https://doi.org/10.1234/{row['id']}"
+    _patch_collector(monkeypatch, _SemClient(rows))
+    calls = []
+
+    def recover(doi, fetcher):
+        calls.append(doi)
+        return None if doi.endswith("w3") else f"Recovered {doi}"
+
+    monkeypatch.setattr(collect_mod, "lookup_abstract", recover)
+    spec = SerendipitySpec("structure", [SerendipityFacet("far", "query")])
+    for enabled in (False, True):
+        out = collect_track_b_from_spec(
+            _theme(), spec, CollectConfig(recover_missing_abstracts=enabled),
+            used_ids={"W1"}, home_field_ids=["17"])
+        assert [w.id for w in out] == (["W2", "W4"] if enabled else [])
+        assert calls == (["10.1234/w2", "10.1234/w3", "10.1234/w4"] if enabled else [])
+
+
 class _FlakyClient:
     """500s on the first facet's query (the semantic endpoint is intermittently down), then OK."""
 

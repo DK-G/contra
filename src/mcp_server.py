@@ -650,6 +650,8 @@ def _facet_breakdown_line(stats: List[Dict[str, Any]]) -> str:
             + _supplement_excluded_note(r)
             # F-89: other-language records were moved behind this facet's own-language ones.
             + _off_language_note(r)
+            + (f"（OpenAIRE 抄録補完 {r.get('abstract_recovered', 0)} 件・照会 {r['abstract_lookups']} 件）"
+               if r.get("abstract_lookups") else "")
             # F-64: the field the facet actually came back from, to read against its name.
             + (f"（主な分野 {r['top_field']['name']} {r['top_field']['count']}/{r.get('kept', 0)}）"
                if r.get("top_field") else "")
@@ -824,6 +826,7 @@ class StdinMcpServer:
                         "materials_abstract_part": _materials_abstract_part_prop(),
                         "facet_language": {"type": ["string", "null"], "description": "When raw_only, opt-in (F-89): within each facet, records in another language than this one (OpenAlex `language`, ISO code, e.g. 'en') go to the END of the facet's list, so they take a slot only when the facet runs out of records in this language. Deferred, not dropped; records without a language code count as this language. Default null = the endpoint's order. Measured 2026-11-17 on 9 real calls: it swapped 5 of ~514 candidates, none of them anomaly by the caller's score, so it is not the default. The facet breakdown names each facet's non-English records either way.", "default": None},
                         "keep_converged_facets": {"type": "boolean", "description": "When raw_only, opt-in (F-92): a facet whose raw results sit mostly (>60%) in the home Field is normally rejected whole as home_converged. With true it keeps that facet's records OUTSIDE the home Field instead (the home exclusion still applies) and the breakdown says it converged. For callers that deliberately aim one facet close to home (e.g. math next to Computer Science): llm-evolve 2026-11-20's random-matrix facet returned 38, 26 filed as CS Signal Processing, and the 12 Mathematics records on optimal singular-value shrinkage were dropped with them. Default false = reject as before (the rejection line still counts the non-home records).", "default": False},
+                        "recover_missing_abstracts": {"type": "boolean", "default": False, "description": "In raw_only semantic collection, try OpenAIRE by exact DOI for the first three eligible missing abstracts per facet."},
                         "subfield_line": {"type": "boolean", "description": "When raw_only, opt-in (F-90): add one diagnostics line grouping the candidate ids by OpenAlex Subfield (e.g. 'Geometry and Topology (Mathematics)'), for callers that aim facets at branches of one Field and keep or drop candidates by branch. Display only: the home exclusion stays per Field (a Subfield-level exclusion was declined on 2026-09-27, F-37). One grouped line, not a per-candidate key, so abstracts keep their length under materials_max_chars (the line is counted in the budget). Default false = output unchanged.", "default": False},
                         "no_history": {"type": "boolean", "description": "Skip cross-run dedup. By default, papers already surfaced for this theme (keyed by theme_overview hash, stored under data/history/) are excluded, and adopted ones are recorded so re-running the same theme returns NEW papers instead of repeating.", "default": False},
                         "history_key": _history_key_prop(),
@@ -1234,7 +1237,8 @@ class StdinMcpServer:
         works = collect_track_b_from_spec(
             theme, spec, CollectConfig(facet_language_preference=(
                 str(facet_language).strip() or None) if facet_language else None,
-                keep_converged_facets=bool(args.get("keep_converged_facets"))),
+                keep_converged_facets=bool(args.get("keep_converged_facets")),
+                recover_missing_abstracts=bool(args.get("recover_missing_abstracts"))),
             used_ids=used_ids, used_titles=used_titles, used_dois=used_dois,
             home_field_ids=home_ids, stats_out=facet_stats,
         )
@@ -1286,6 +1290,8 @@ class StdinMcpServer:
                                        include_concept_tags=not lean, abstract_max_chars=cut,
                                        abstract_part=part)
                 facet = (w.source_meta or {}).get("serendipity_facet")
+                if (w.source_meta or {}).get("abstract_source"):
+                    m["abstract_source"] = w.source_meta["abstract_source"]
                 out.append({"id": m.pop("id"), "facet": facet, **m} if facet else m)
             return out
 

@@ -1,0 +1,551 @@
+[
+  {
+    "theme": "model_merge",
+    "rows": [
+      {
+        "id": "https://openalex.org/W2377982526",
+        "title": "Changing Weight Combination Forecasting Model Based on Improved Grey Incidence",
+        "before_rank": 18,
+        "after_rank": 21,
+        "scores_pct": [
+          54,
+          63,
+          53
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2138387018",
+        "title": "Combining forecasts using recursive equal weighting and linear programming",
+        "before_rank": 19,
+        "after_rank": 22,
+        "scores_pct": [
+          77,
+          66,
+          77
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2121286295",
+        "title": "Pooling of forecasts",
+        "before_rank": 2,
+        "after_rank": 2,
+        "scores_pct": [
+          65,
+          65,
+          70
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2392806904",
+        "title": "Combination forecasting based on Stein-rule estimation and error correction",
+        "before_rank": 17,
+        "after_rank": 20,
+        "scores_pct": [
+          70,
+          64,
+          67
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2055967492",
+        "title": "How to Improve Accuracy by Combining Independent Forecasts",
+        "before_rank": 5,
+        "after_rank": 5,
+        "scores_pct": [
+          72,
+          61,
+          74
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2106010205",
+        "title": "Forecaster Diversity and the Benefits of Combining Forecasts",
+        "before_rank": 6,
+        "after_rank": 6,
+        "scores_pct": [
+          64,
+          69,
+          68
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2973172451",
+        "title": "On the Forecast Combination Puzzle",
+        "before_rank": 10,
+        "after_rank": 13,
+        "scores_pct": [
+          78,
+          69,
+          80
+        ]
+      },
+      {
+        "id": "https://openalex.org/W3037073799",
+        "title": "Bias–Variance Trade-Off and Shrinkage of Weights in Forecast Combination",
+        "before_rank": 9,
+        "after_rank": 12,
+        "scores_pct": [
+          78,
+          67,
+          78
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2075085450",
+        "title": "On the sign of the optimal combining weights under the error‐variance minimizing criterion",
+        "before_rank": 12,
+        "after_rank": 15,
+        "scores_pct": [
+          69,
+          66,
+          68
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2375461909",
+        "title": "Weight Estimation and Test of Significance about Combination Forecasting",
+        "before_rank": 15,
+        "after_rank": 18,
+        "scores_pct": [
+          49,
+          59,
+          42
+        ]
+      },
+      {
+        "id": "https://openalex.org/W1986528915",
+        "title": "The Combination of Forecasts",
+        "before_rank": 1,
+        "after_rank": 1,
+        "scores_pct": [
+          68,
+          63,
+          69
+        ]
+      },
+      {
+        "id": "https://openalex.org/W1566801583",
+        "title": "Structural change and the combination of forecasts",
+        "before_rank": 4,
+        "after_rank": 4,
+        "scores_pct": [
+          66,
+          67,
+          64
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2378658811",
+        "title": "Best estimation of combinatorial prediction by positive weights and its precision",
+        "before_rank": 16,
+        "after_rank": 19,
+        "scores_pct": [
+          51,
+          60,
+          51
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2066320627",
+        "title": "Combining forecasts: What information do judges need to outperform the simple average?",
+        "before_rank": 0,
+        "after_rank": 9,
+        "scores_pct": [
+          61,
+          64,
+          67
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2380522659",
+        "title": "Application Research on Weight Coefficients of the Combination Forecasting Method",
+        "before_rank": 22,
+        "after_rank": 25,
+        "scores_pct": [
+          54,
+          60,
+          54
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2111609726",
+        "title": "On the combination of correlated estimates of a physics observable",
+        "before_rank": 8,
+        "after_rank": 11,
+        "scores_pct": [
+          79,
+          76,
+          83
+        ]
+      },
+      {
+        "id": "https://openalex.org/W7155970123",
+        "title": "Combining Forecasts – On Why Averaging Beats Optimal Linear Weights",
+        "before_rank": 14,
+        "after_rank": 17,
+        "scores_pct": [
+          80,
+          68,
+          80
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2038237392",
+        "title": "Statistical efficiency in the linear combination of forecasts",
+        "before_rank": 0,
+        "after_rank": 8,
+        "scores_pct": [
+          60,
+          63,
+          55
+        ]
+      },
+      {
+        "id": "https://openalex.org/W1586249796",
+        "title": "A Principal Components Approach to Combining Regression Estimates",
+        "before_rank": 0,
+        "after_rank": 7,
+        "scores_pct": [
+          82,
+          65,
+          82
+        ]
+      },
+      {
+        "id": "https://openalex.org/W4386461331",
+        "title": "An Inconvenient Truth about Forecast Combinations",
+        "before_rank": 20,
+        "after_rank": 23,
+        "scores_pct": [
+          55,
+          62,
+          52
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2148655113",
+        "title": "Variable Weight Combining Forecasts Based on Forecasting Error",
+        "before_rank": 11,
+        "after_rank": 14,
+        "scores_pct": [
+          58,
+          62,
+          52
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2140189700",
+        "title": "Sensitivity of Weights in Combining Forecasts",
+        "before_rank": 7,
+        "after_rank": 10,
+        "scores_pct": [
+          71,
+          64,
+          71
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2204341566",
+        "title": "On the combination procedure of correlated errors",
+        "before_rank": 13,
+        "after_rank": 16,
+        "scores_pct": [
+          75,
+          73,
+          77
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2396841519",
+        "title": "The Optimal Weighted Combinational Forecasting with Constant Terms",
+        "before_rank": 21,
+        "after_rank": 24,
+        "scores_pct": [
+          43,
+          57,
+          43
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2137918734",
+        "title": "A Simple Explanation of the Forecast Combination Puzzle*",
+        "before_rank": 3,
+        "after_rank": 3,
+        "scores_pct": [
+          65,
+          66,
+          70
+        ]
+      }
+    ]
+  },
+  {
+    "theme": "skill_review",
+    "rows": [
+      {
+        "id": "https://openalex.org/W7124698890",
+        "title": "Items that are subject to retrieval-induced forgetting show slowed forgetting over time",
+        "before_rank": 18,
+        "after_rank": 21,
+        "scores_pct": [
+          64,
+          40,
+          68
+        ]
+      },
+      {
+        "id": "https://openalex.org/W3186428153",
+        "title": "Spacing by retention interval interactions in retroactive effects of memory: the role of detecting and remembering change",
+        "before_rank": 19,
+        "after_rank": 22,
+        "scores_pct": [
+          74,
+          40,
+          73
+        ]
+      },
+      {
+        "id": "https://openalex.org/W1527475029",
+        "title": "Optimizing Distributed Practice: Theoretical Analysis and Practical Implications",
+        "before_rank": 2,
+        "after_rank": 2,
+        "scores_pct": [
+          84,
+          32,
+          82
+        ]
+      },
+      {
+        "id": "https://openalex.org/W7134254484",
+        "title": "Whether Learning Trials Moderate the Retrieval Practice Effect over a Long Retention Interval: Evidence from Old/New Recognition",
+        "before_rank": 17,
+        "after_rank": 20,
+        "scores_pct": [
+          73,
+          41,
+          77
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2084574041",
+        "title": "Decomposing the interaction between retention interval and study/test practice: The role of retrievability",
+        "before_rank": 5,
+        "after_rank": 8,
+        "scores_pct": [
+          55,
+          32,
+          62
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2300752539",
+        "title": "On the placement of practice questions during study.",
+        "before_rank": 6,
+        "after_rank": 9,
+        "scores_pct": [
+          62,
+          34,
+          57
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2081765698",
+        "title": "An Experimental Test of Two Theories of Spaced Practice Effects",
+        "before_rank": 10,
+        "after_rank": 13,
+        "scores_pct": [
+          59,
+          33,
+          58
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2507404749",
+        "title": "THEORETICAL AND EMPIRICAL PERFORMANCE DIFFERENCES BETWEEN ANTICIPATION AND STUDY-TEST METHODS: RETENTION INTERVAL HYPOTHESIS VS. SPACED PRACTICE EFFECTS",
+        "before_rank": 9,
+        "after_rank": 12,
+        "scores_pct": [
+          68,
+          35,
+          65
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2786698034",
+        "title": "The impact of practice frequency on learning and retention.",
+        "before_rank": 12,
+        "after_rank": 15,
+        "scores_pct": [
+          80,
+          45,
+          81
+        ]
+      },
+      {
+        "id": "https://openalex.org/W4226124888",
+        "title": "When study capacities are limited and deadline is fixed—How practice type and practice timing influence recall of practiced and unpracticed material.",
+        "before_rank": 15,
+        "after_rank": 18,
+        "scores_pct": [
+          77,
+          37,
+          75
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2132404624",
+        "title": "Maintenance of Foreign Language Vocabulary and the Spacing Effect",
+        "before_rank": 1,
+        "after_rank": 1,
+        "scores_pct": [
+          81,
+          33,
+          77
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2042101405",
+        "title": "On the durability of retrieval-induced forgetting",
+        "before_rank": 4,
+        "after_rank": 7,
+        "scores_pct": [
+          68,
+          44,
+          73
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2035635876",
+        "title": "Psychomotor Task with Perfect Recall after Fifty Weeks of No Practice",
+        "before_rank": 16,
+        "after_rank": 19,
+        "scores_pct": [
+          55,
+          30,
+          47
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2027857994",
+        "title": "Retrieval practice over the long term: Should spacing be expanding or equal-interval?",
+        "before_rank": 0,
+        "after_rank": 5,
+        "scores_pct": [
+          83,
+          29,
+          76
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2159236209",
+        "title": "The effects of practice and delay on motor skill learning and retention",
+        "before_rank": 0,
+        "after_rank": 4,
+        "scores_pct": [
+          71,
+          38,
+          69
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2005654869",
+        "title": "The Effect of Distributed Practice on Immediate Posttraining, and Long-Term Performance on a Complex Command-and-Control Simulation Task",
+        "before_rank": 8,
+        "after_rank": 11,
+        "scores_pct": [
+          82,
+          32,
+          66
+        ]
+      },
+      {
+        "id": "https://openalex.org/W4387770361",
+        "title": "Retrieval practice reduces relative forgetting over time",
+        "before_rank": 14,
+        "after_rank": 17,
+        "scores_pct": [
+          75,
+          34,
+          70
+        ]
+      },
+      {
+        "id": "https://openalex.org/W4229040577",
+        "title": "The Effects of Interspersed Retrieval Practice in Multiple-List Learning on Initially Studied Material",
+        "before_rank": 20,
+        "after_rank": 23,
+        "scores_pct": [
+          64,
+          40,
+          68
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2002873194",
+        "title": "Spacing practice sessions across days benefits the learning of motor skills",
+        "before_rank": 0,
+        "after_rank": 3,
+        "scores_pct": [
+          74,
+          32,
+          67
+        ]
+      },
+      {
+        "id": "https://openalex.org/W245277964",
+        "title": "Nonimposed Overpractice and Skill Retention",
+        "before_rank": 11,
+        "after_rank": 14,
+        "scores_pct": [
+          64,
+          35,
+          54
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2938696276",
+        "title": "Effects of the amount of practice and time interval between practice sessions on the retention of internal models",
+        "before_rank": 7,
+        "after_rank": 10,
+        "scores_pct": [
+          69,
+          37,
+          67
+        ]
+      },
+      {
+        "id": "https://openalex.org/W2063786967",
+        "title": "Effects of Retention Interval on Recall by Mentally Retarded Subjects",
+        "before_rank": 13,
+        "after_rank": 16,
+        "scores_pct": [
+          59,
+          40,
+          56
+        ]
+      },
+      {
+        "id": "https://openalex.org/W7136051915",
+        "title": "EFFECTS OF METHOD OF PRESENTATION WITH SPACED PRACTICE",
+        "before_rank": 21,
+        "after_rank": 24,
+        "scores_pct": [
+          50,
+          35,
+          49
+        ]
+      },
+      {
+        "id": "https://openalex.org/W1979559307",
+        "title": "On sustaining procedural skills over a prolonged retention interval.",
+        "before_rank": 3,
+        "after_rank": 6,
+        "scores_pct": [
+          65,
+          31,
+          46
+        ]
+      }
+    ]
+  }
+]

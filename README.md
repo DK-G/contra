@@ -29,6 +29,8 @@
 
 ## 必要環境
 
+Track B の意味検索では、OpenAlex の抄録がない候補を DOI で OpenAIRE に照会できる。CLI は `--recover-missing-abstracts`、MCP の `byserendipity_discover` は `raw_only: true` と `recover_missing_abstracts: true` で有効になる。既定は無効。検索結果の順に、各切り口で最大3件を照会する。
+
 - Python 3.10+
 - 環境変数 `OPENAI_API_KEY` または `ANTHROPIC_API_KEY`（選別・生成に使用。`--llm-model` / `llm_model` でプロバイダごとゼロコード切替）
 - OpenAlex API（APIキー不要）
