@@ -1171,7 +1171,29 @@ F-41-I の計器で「核の語はプールに入っていない」と確定し�
 
 ### F-92. byserendipity(raw_only) — **ホームの近くをわざと狙った facet が home_converged で丸ごと棄却され、ホーム Field の外の主題どおりのレコードも一緒に捨てられる。結果はその件数を言わない**（llm-evolve 2026-11-20 の型 1・`D:\dev\agents\reports\contra-survey\failures.md` 11-20 の行に採番・2026-11-21 起票） → **同日対処＝「対処済み」節 F-92-K（opt-in。既定は棄却のまま、捨てた件数は既定で名指す）**
 
+### F-93. bybridge — **テーマ本文の語が別分野の同じ語に当たり、semantic レッグが分野外のシードを名簿に入れる。F-13-L は語彙側を semantic 側に照らす向きだけなので 100% と出て、F-66 はそのシードの bridge を前へ回す**（seihai 2026-11-21 週次指針の bybridge 行「語彙衝突が semantic レッグ経由で起きた新しい形」に採番・2026-11-22 起票） → **計器は同日対処＝「対処済み」節 F-93-I（診断の 1 行のみ）。処方（そのシードだけの bridge を F-66 で前に回さない）は未実装・次の候補**
+
+- 観測（seihai 11-21）: 本文に "incumbent" が 4 回。semantic レッグが米国下院の現職優位の論文（Ine-cient Policies and Incumbency Advantage・Quality-Based Explanations of Incumbency Effects ほか）を名簿に入れ、通行上位 bridge 5 本のうち 4 本が選挙の現職優位文献、交差候補 60 件のうち約 25 件が選挙・回帰不連続。F-13-L は 13/13＝100%。
+- 先例: F-46 のコメントに 10 月の winner's curse の再生（"seated" で semantic 側が投票理論へ）がある。そのときは F-13-L が低く F-46 の警告が出た。今回は語彙側が semantic 側の Topic に収まっていたので、どの行も警告しなかった。
+- 機序: F-13-L は「語彙由来のシードの Topic が semantic の取得に含まれるか」だけを数える。semantic 側にしか無い Topic は数えない。F-66（語彙側だけの bridge を後ろへ）は、semantic 由来のシードが引用する bridge を一律に前へ回すので、外れた semantic シードの bridge が先に枠を取る。
+
 ## 対処済み
+
+### F-93-I. bybridge — **semantic 由来のシードのうち、語彙レッグの取得（名簿に絞る前の 60 件）のどれとも Topic が重ならないものを、通る交差候補の数と一緒に 1 行で名指す** — **対処済み 2026-11-22（診断の 1 行のみ。シード・プール・走査順・候補・順位・finalize は不変）**
+
+- 変えたもの（**bybridge の診断**だけ。シード段・F-66 の走査順・プールは触っていない）: `src/pipeline/bridge_diagnostics.py` に `semantic_only_topic_seeds`／`render_semantic_only_topics`、`src/mcp_server.py` で F-46 の行の下に 1 行。semantic レッグが走った回は毎回出る（該当 0 件なら「どれも重なる」の短い行）。シードごとに「Topic・その bridge を通る交差候補の数」、全体で「これらだけが引用する bridge の数・それだけを通った交差候補の数」。除外も並べ替えもしない（語彙で引けない主題の近傍もここに並ぶため。11-21 の「Forecast comparisons in unstable environments」「Train Often, Deploy Selectively」）。
+- 実測（seihai の実際の呼び出しを同じ引数でオフライン再生＝OpenAlex のキャッシュだけ。bridge の生存確認は呼ばず fail-open。呼び手の点数は同じセッションの delegate_finalize から結んだ）:
+
+  | 呼び出し | F-93 の行 | 該当シードだけを通った候補 | その anomaly（< 0.20） | 残りの候補の anomaly |
+  |---|---|---|---|---|
+  | seihai 11-21 週次（incumbent） | 6 件中 6 件が重ならない（現職優位 2 本は各 24 件が通る・主題寄りの 4 本も該当） | 28 件（点数あり） | **26/28（93%）**・0.35 以上 0・平均 0.082 | 15/21（71%）・0.35 以上 3・平均 0.152 |
+  | seihai 11-19 r04（出来高クライマックス） | semantic 由来 1 件は重なる | 0 | — | 57/60 |
+  | seihai 11-20 r05（出口の非対称） | semantic 由来 9 件は重なる | 0 | — | 43/60 |
+
+  11-21 の候補 60 件のうち 1 件は点数なし（W3154291377）。11-21 の名簿では semantic 由来 6 件すべてが該当した＝語彙側の取得 60 件が backtest overfitting の Topic に偏っていると、主題寄りの semantic シードも重ならない。だから行は件数とシードの題を並べるだけで、外れの判定はしない。標本は 1 回なので閾値も付けていない。
+- 大きさ: 該当がある回は約 560 字、無い回は約 90 字が診断ブロックに増える（11-21 のオフライン再生 46,914 → 47,480 字。F-91 の予算超過を少し悪化させる＝F-91 の続きで扱う）。
+- 次の候補（未実装・同じ bybridge の走査順の段なので今回は入れない）: F-66 が前に回す「semantic 側」から、この行の該当シードだけが引用する bridge を外す（opt-in）。11-21 は主題寄りの 4 本も該当するので、外すと主題寄りの bridge も後ろへ回る。効くかは再生で測ってから。
+- 検証: `tests/test_bybridge_semantic_only_topics.py` 4 件・`tests/test_bridge_seed_routes.py` に 1 件（bybridge の出力に F-46 と F-66 の間で出る）。766 pass。
 
 ### F-92-K. byserendipity(raw_only) — **opt-in `keep_converged_facets`: home_converged の facet でも、ホーム Field の外のレコードは残す（ホーム除外はそのまま）。既定でも、棄却した facet にホームの外が何件あったかを警告の行で名指す** — **対処済み 2026-11-21（opt-in・既定の候補は不変）**
 
@@ -3767,3 +3789,5 @@ seihai 側の日次・週次ルーティンは、当日の失敗を上記の該�
 - **byrepo（structured・github・pool 20・`keyword_fair_share`）**: 6 件・theme 関連度は最大 0.4。`winner's curse`／`selection bias`／`out-of-sample`／`hysteresis` は名前／説明／topics の一致 0 件（README の言及のみ）。6 位に照明制御ソフト（HyperHDR）が `hysteresis` の README 一致だけで入った＝**語彙衝突**（制御工学の hysteresis）。主題（選別バイアス補正・入替の履歴効果）の実装は 0 件。
 - **byserendipity（raw_only・facet 3・60 件全件提出）**: anomaly 29・hollow 0・通過 9・出力 1・**接地失敗 0**・relationship 漏れ 0（出力候補 6 本すべてに付けた）。分位ゲート 0.235 は提出 31 件（anomaly 除く）の上位 30% 点。主題に最も近い 3 本（winner's curse under dependence・信用スコアカード入替の選別バイアス・Inference on Winners）は mechanism_dist 0.40〜0.57 で output_floor／分位ゲートに落ちた＝呼び手の採点どおりの挙動。facet 3（縄張りの居住者効果）は 21/22 が Agricultural and Biological Sciences の動物行動の実証で、構造の対応は「居住者有利」の語だけ（anomaly 多数）。
 - **bybridge（materials・lean・budget 45,000）**: 観測プロトコル (i) 最頻 bridge の上位 10 件占有率 **0%**（全体 20%）・通行 bridge 21 本。(ii) **最頻 bridge＝「Decomposing the Sources of Incumbency Advantage in the U. S. House」（政治学）＝名簿由来の分野外**。テーマ本文の "incumbent" で semantic レッグが政治学の現職優位の論文 4 本をシードに入れ（Ine-cient Policies and Incumbency Advantage ほか）、上位 bridge 5 本のうち 4 本が米国選挙の現職優位文献、交差候補 60 件のうち約 25 件が選挙・回帰不連続の論文＝**語彙衝突が semantic レッグ経由で起きた新しい形**（従来は語彙レッグ側）。anomaly 50/60・通過 2・出力 1（fallback）。一方、**シード側は主題に当たった**: 「Train Often, Deploy Selectively: Forward-Gated Model Replacement」（ICAIF 2026）・「Can a search hold its own bar? In-loop deflation and its exploits」（arXiv 2026）・Forecast comparisons in unstable environments（JAE 2010）＝収穫はシード側（`read_works` で全文抄録を読んだ）。**予算 45,000 に約 47,391 字（診断ブロック 9,047 字）＝F-91 処置後も超過**（11-20 の再生では 44,823 字に収まっていた）。
+
+> **contra 側注記（2026-11-22 失敗対処デー）**: semantic レッグの語彙衝突は **F-93** として採番し、計器を足した（F-93-I）。この回のオフライン再生で「semantic 由来 6 件中 6 件が語彙側と Topic が重ならない」と出て、それらだけを通った候補 28 件の呼び手の点数は anomaly 26 件（残り 21 件は 15 件）。予算の超過は F-91 の 2 回目の再現として扱う。

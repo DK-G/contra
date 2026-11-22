@@ -981,6 +981,95 @@ def render_seed_routes(routes: SeedRoutes, *, lexical_topic_fraction: Optional[f
     return line
 
 
+# --- F-93: semantic-leg seeds whose Topic the keyword search never retrieved ---------------------
+#
+# seihai 2026-11-21 (weekly, champion/challenger "incumbent" re-measurement): the theme prose said
+# "incumbent" four times and the semantic leg seated four U.S. House incumbency-advantage papers
+# (Electoral Systems and Political Participation / Game Theory and Voting Systems). The F-13-L line
+# read 13/13 = 100% because it checks the OTHER direction only — is each keyword-found seed's
+# Topic among the prose-found ones — and the keyword seeds (backtest overfitting) were all there.
+# The top 4 bridges were election papers and about 25 of the 60 candidates were elections, and
+# F-66 had moved those bridges to the FRONT, since a semantic seed cites them. This is the same
+# drift the F-46 block comment records for the 10-xx winner's-curse replay (voting theory and
+# rank aggregation pulled in by "seated"), seen from the side no line measured.
+#
+# It is a count, not a verdict: a semantic seed with a Topic the keywords missed can be the
+# subject's own neighbourhood the keywords could not name (11-21: "Forecast comparisons in
+# unstable environments"). Nothing is excluded or re-ordered here.
+
+
+def semantic_only_topic_seeds(
+    seeds: Sequence[Work],
+    lexical_pool: Sequence[Work],
+    semantic_ids: Iterable[str],
+    candidates: Sequence[Work],
+    bridges: Iterable[str],
+) -> Dict[str, Any]:
+    """Roster seeds from the semantic leg whose primary Topic no lexical-leg retrieval shares,
+    and the pooled bridges / candidates that reach the roster ONLY through those seeds."""
+    sem = {str(i) for i in semantic_ids}
+    lex_ids = {str(w.id) for w in lexical_pool or []}
+    lex_topics = {_topic(w) for w in lexical_pool or []} - {""}
+    bset = _as_set(bridges)
+    roster = list(seeds or [])
+    semantic = [s for s in roster if str(s.id) in sem and str(s.id) not in lex_ids]
+    orphans = [s for s in semantic if _topic(s) and _topic(s) not in lex_topics]
+    orphan_ids = {str(s.id) for s in orphans}
+    citers: Dict[str, Set[str]] = {}
+    for s in roster:
+        for b in set(s.referenced_works or []) & bset:
+            citers.setdefault(b, set()).add(str(s.id))
+    only = {b for b, who in citers.items() if who <= orphan_ids}
+    cand_ids: List[str] = []
+    cand_refs = []
+    for c in candidates or []:
+        refs = set(c.referenced_works or [])
+        cand_refs.append(refs)
+        via = {b for b in refs if b in citers}
+        if via and via <= only:
+            cand_ids.append(str(c.id))
+    rows = []
+    for s in orphans:
+        mine = set(s.referenced_works or []) & bset
+        rows.append({"id": str(s.id), "title": str(s.title or "(no title)"), "topic": _topic(s),
+                     "bridges": len(mine),
+                     # candidates passing through at least one bridge this seed cites (not exclusive:
+                     # seeds sharing a Topic usually share the bridges too)
+                     "candidates": sum(1 for refs in cand_refs if refs & mine)})
+    return {
+        "semantic_in_roster": len(semantic),
+        "lexical_pool": len(list(lexical_pool or [])),
+        "lexical_topics": len(lex_topics),
+        "orphans": rows,
+        "orphan_only_bridges": len(only),
+        "orphan_only_candidates": len(cand_ids),
+        "candidate_ids": cand_ids,
+    }
+
+
+def render_semantic_only_topics(rep: Dict[str, Any], *, head: int = 4) -> str:
+    """One diagnostics line (F-93), printed whenever the semantic leg seated a seed."""
+    n_sem = rep["semantic_in_roster"]
+    if not n_sem:
+        return ""
+    orphans = rep["orphans"]
+    if not orphans:
+        return (f"  ・semantic 側だけの Topic (F-93): 名簿の semantic 由来 {n_sem} 件はどれも、"
+                f"語彙レッグの取得 {rep['lexical_pool']} 件のどれかと Topic が重なる")
+    # Kept short: this block counts against materials_max_chars (F-91).
+    names = " / ".join(
+        f"「{o['title'][:40]}」（{o['topic']}・候補 {o['candidates']} 件）"
+        for o in sorted(orphans, key=lambda o: (-o["candidates"], -o["bridges"]))[:head])
+    more = f" ほか {len(orphans) - head} 件" if len(orphans) > head else ""
+    return (
+        f"  ・semantic 側だけの Topic (F-93): semantic 由来 {n_sem} 件中 {len(orphans)} 件は"
+        f"語彙レッグの取得 {rep['lexical_pool']} 件と Topic が重ならない: {names}{more}"
+        f"＝これらだけが引用する bridge {rep['orphan_only_bridges']} 本・それだけを通った交差候補 "
+        f"{rep['orphan_only_candidates']} 件（F-13-L は逆向きの照合なので 100% でもここに出る。"
+        "本文の語の別義か、語彙で引けない主題の近傍かは題で判断。除外も並べ替えもしていない）"
+    )
+
+
 # --- F-44: where OpenAlex files each candidate, and whether the seed side had seen that Topic --
 #
 # seihai 2026-10-02 and 2026-10-09: the caller classified all 60 candidates by hand to learn
@@ -1233,6 +1322,8 @@ __all__ = [
     "seed_pool_coverage",
     "render_seed_pool_coverage",
     "lexical_bridges_last",
+    "render_semantic_only_topics",
+    "semantic_only_topic_seeds",
     "candidate_route",
     "render_seed_routes",
     "head_window_note",

@@ -207,6 +207,13 @@ def test_the_scan_gets_the_semantic_bridges_first_and_says_so(monkeypatch):
     assert "受け付けません" not in text                    # the argument is declared (F-57)
 
 
+def test_bybridge_output_carries_the_f93_line_when_the_semantic_leg_ran(monkeypatch):
+    _order, text = _scan_order(monkeypatch)
+    assert "semantic 側だけの Topic (F-93)" in text
+    # placed with the F-46 block, before the F-66 line
+    assert text.index("bridge の供給元 (F-46)") < text.index("(F-93)") < text.index("(F-66)")
+
+
 def test_lexical_bridges_last_false_keeps_the_pool_order(monkeypatch):
     order, text = _scan_order(monkeypatch, lexical_bridges_last=False)
     assert set(order[:2]) == {"A1", "A2"}

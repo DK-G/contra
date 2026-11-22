@@ -19,6 +19,14 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-11-22（CL-0182） bybridge に semantic 側だけの Topic の計器（F-93-I）
+
+### 概要
+* `src/pipeline/bridge_diagnostics.py`: `semantic_only_topic_seeds`／`render_semantic_only_topics`。semantic 由来のシードのうち語彙レッグの取得と Topic が重ならないものを、通る交差候補の数と一緒に 1 行で名指す（F-13-L の逆向き）。
+* `src/mcp_server.py`: bybridge の診断で F-46 の行の下に出す。除外・並べ替えはしない。
+* `tests/test_bybridge_semantic_only_topics.py`（新規 4 件）・`tests/test_bridge_seed_routes.py`（1 件）。766 pass。
+* 発端は seihai 11-21 週次: "incumbent" で semantic レッグが米国選挙の現職優位の論文を名簿に入れ、F-13-L は 100%。オフライン再生で該当 6 件・それだけを通った候補 28 件の呼び手の anomaly 26 件（残り 21 件は 15 件）。
+
 ## 2026-11-21（CL-0181） byserendipity に opt-in の keep_converged_facets（F-92）
 
 ### 概要

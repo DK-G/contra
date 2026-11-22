@@ -34,6 +34,8 @@ from src.pipeline.bridge_diagnostics import (
     candidate_route,
     render_candidate_filing,
     render_seed_routes,
+    render_semantic_only_topics,
+    semantic_only_topic_seeds,
     render_seed_pool_coverage,
     seed_pool_coverage,
     seed_routes,
@@ -106,6 +108,11 @@ from src.pipeline.track_a import (
     normalize_sources,
 )
 from src.core.output_spec import reliability_breakdown, render_markdown
+
+
+def _suffix_nl(line: str) -> str:
+    """The line plus a newline, or '' for an empty line (diagnostic lines that may be absent)."""
+    return line + "\n" if line else ""
 
 
 def _log(msg: str) -> None:
@@ -1784,6 +1791,10 @@ class StdinMcpServer:
                         routes,
                         lexical_topic_fraction=(align.get("legs") or {}).get("lexical_topic_fraction"),
                     ) + "\n" if routes is not None else "")
+                # F-93: the reverse of F-13-L - semantic seeds whose Topic the keywords never hit.
+                + (_suffix_nl(render_semantic_only_topics(semantic_only_topic_seeds(
+                    seeds, lex_seeds, {w.id for w in sem_seeds}, cands, bridges)))
+                   if routes is not None else "")
                 + (f"- 語彙側だけの bridge は走査の後ろへ (F-66): {lexical_moved} 本。交差候補の枠は "
                    "semantic 側のシードも引用する bridge から先に埋め、残りを語彙側だけの bridge で"
                    "埋めました（15 回の実地で、語彙側だけを経由した候補に呼び手が purpose_sim 0.5 "
