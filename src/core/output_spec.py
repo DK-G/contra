@@ -46,7 +46,10 @@ def _lines_for_theme(theme: ThemeInput) -> List[str]:
 
 def _link_for_work(work: Work) -> str:
     if work.doi:
-        return work.doi
+        doi = str(work.doi).strip()
+        # A bare DOI (bybridge under materials_max_chars drops the URL prefix, F-91) is
+        # rendered as the same link an echoed URL would give.
+        return "https://doi.org/" + doi if doi.startswith("10.") else doi
     if work.id:
         return work.id
     return "TBD"

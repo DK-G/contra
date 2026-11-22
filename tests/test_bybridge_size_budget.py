@@ -118,3 +118,36 @@ def test_f91_none_publication_type_is_not_hoisted(monkeypatch, bridge_offline):
 def test_f91_over_budget_names_the_diagnostics_size(monkeypatch, bridge_offline):
     text = _run(monkeypatch, materials_max_chars=2_000)
     assert re.search(r"うち診断ブロックが [\d,]+ 字", text)
+
+
+def test_f91_second_id_and_doi_lose_their_url_prefix_only_under_a_budget(monkeypatch, bridge_offline):
+    plain = _materials(_run(monkeypatch))
+    assert plain[0]["id"].startswith("https://openalex.org/W") and plain[0]["doi"].startswith("https://doi.org/")
+    assert "id・doi (F-91)" not in _run(monkeypatch)
+    text = _run(monkeypatch, materials_max_chars=200_000)
+    mats = _materials(text)
+    assert all(re.fullmatch(r"W\d+", m["id"]) for m in mats)
+    assert all(m["doi"].startswith("10.1000/") for m in mats)
+    assert "id・doi (F-91)" in text
+    # 60 candidates: 21 + 16 chars each are gone
+    assert len(_run(monkeypatch, materials_max_chars=200_000)) < len(_run(monkeypatch)) - 60 * 37 + 2000
+
+
+def test_f91_second_finalize_restores_the_url_forms_end_to_end(monkeypatch, bridge_offline):
+    from src.core.output_spec import _link_for_work
+    from src.pipeline.delegate import work_from_material
+    mats = _materials(_run(monkeypatch, materials_max_chars=200_000))
+    assert _link_for_work(work_from_material(mats[0])) == "https://doi.org/" + mats[0]["doi"]
+    assert _link_for_work(work_from_material({"id": "W1", "doi": "https://doi.org/10.5/x"})) == "https://doi.org/10.5/x"
+    assert _link_for_work(work_from_material({"id": "https://openalex.org/W1", "doi": None})) == "https://openalex.org/W1"
+    # echo the bare forms into delegate_finalize: the rendered source is the DOI URL
+    cands = [dict(m, purpose_sim=0.8, mechanism_dist=0.8, structural_depth=0.7, has_causal_pm=True)
+             for m in mats[:6]]
+    res = mcp_mod.StdinMcpServer().handle_tool_call("delegate_finalize", {
+        "theme_overview": "t" * 200, "goal": "g", "why_problem": "w",
+        "approach_type": "application", "assumptions": ["a", "b"], "scope_field": "medicine",
+        "count": 3, "no_history": True, "grounded_only": False, "candidates": cands,
+    })
+    out = res["content"][0]["text"]
+    assert "https://doi.org/10.1000/" in out
+    assert not re.search(r"(?<!doi\.org/)10\.1000/\d+", out)       # no bare DOI rendered

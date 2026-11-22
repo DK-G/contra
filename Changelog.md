@@ -19,6 +19,14 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-11-22（CL-0183） bybridge の予算で id・doi の URL の接頭辞を省く（F-91-R2）
+
+### 概要
+* `src/mcp_server.py`: `materials_max_chars` があるとき、材料の `id` を W 番号だけ、`doi` を「https://doi.org/」抜きにし、見出しに 1 行で書く（60 件で約 2.1k 字）。
+* `src/core/output_spec.py`: `_link_for_work` は「10.」で始まる doi を DOI の URL で描画する。id は従来どおり delegate_finalize が W 番号から戻す（F-59）。
+* `tests/test_bybridge_size_budget.py`（2 件追加）。768 pass。
+* 発端は seihai 11-21 週次の 47,391／45k（F-91 の 2 回目）。オフライン再生で 47,480 → 45,450 字（まだ約 0.5k 超える）。11-20 型は収まったまま抄録が 221 → 284 字に伸びた。
+
 ## 2026-11-22（CL-0182） bybridge に semantic 側だけの Topic の計器（F-93-I）
 
 ### 概要

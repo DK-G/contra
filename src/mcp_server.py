@@ -260,6 +260,7 @@ def _history_adopt(theme: ThemeInput, args: Dict[str, Any], entries, *, history_
 
 
 _OPENALEX_WORK_PREFIX = "https://openalex.org/"
+_DOI_URL_PREFIX = "https://doi.org/"
 
 
 def _expand_openalex_id(material: Any) -> Any:
@@ -1942,6 +1943,14 @@ class StdinMcpServer:
                         m["bridge_signals"] = sig
                     if hoisted_type:
                         m.pop("publication_type", None)
+                    if budget:
+                        # F-91 (2nd, 2026-11-22): the URL prefixes are the same on every candidate
+                        # (~2.1k chars on 60). delegate_finalize restores both (F-59 id expansion /
+                        # output_spec._link_for_work renders a bare DOI as its URL).
+                        if isinstance(m.get("id"), str) and m["id"].startswith(_OPENALEX_WORK_PREFIX):
+                            m["id"] = m["id"][len(_OPENALEX_WORK_PREFIX):]
+                        if isinstance(m.get("doi"), str) and m["doi"].startswith(_DOI_URL_PREFIX):
+                            m["doi"] = m["doi"][len(_DOI_URL_PREFIX):]
                     out.append(m)
                 return out
 
@@ -1957,6 +1966,10 @@ class StdinMcpServer:
                 "（delegate_finalize が区別するのは GitHub／Hugging Face／Kaggle の型だけなので、"
                 "echo に無くても扱いは同じです）。\n"
                 if hoisted_type else ""
+            ) + (
+                "- id・doi (F-91): 大きさの予算があるので、id は W 番号だけ、doi は「https://doi.org/」を"
+                "省いて返しています（delegate_finalize がどちらも元の形に戻すので、そのまま echo してください）。\n"
+                if budget else ""
             )
             instruction = (
                 f"bybridge raw 収集: 交差候補 {len(ranked_all)} 件（構造的関連度順。{head_note}）。"
