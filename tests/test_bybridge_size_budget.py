@@ -79,8 +79,21 @@ def test_budget_fits_by_cutting_abstracts_from_the_end(monkeypatch, bridge_offli
 
 
 def test_budget_that_cannot_be_met_says_so(monkeypatch, bridge_offline):
+    monkeypatch.setattr(mcp_mod, "_INLINE_SAFE_CHARS", 0)     # result above the inline line
     text = _run(monkeypatch, materials_max_chars=5_000)
     assert "⚠ 大きさの予算 (materials_max_chars 5,000 字) に収まりません" in text
+    assert "ファイルに退避される恐れ" in text
+    assert len(_materials(text)) == 60
+
+
+def test_f91_over_budget_inside_the_inline_line_is_information_not_a_warning(monkeypatch, bridge_offline):
+    # 2026-11-24 policy: the budget is a target; below the measured inline line, no ⚠.
+    text = _run(monkeypatch, materials_max_chars=5_000)
+    assert len(text) <= mcp_mod._INLINE_SAFE_CHARS
+    assert "⚠ 大きさの予算" not in text and "収まりません" not in text
+    m = re.search(r"大きさの予算 \(materials_max_chars 5,000 字\) を約 ([\d,]+) 字超えました（情報・F-91）", text)
+    assert m and int(m.group(1).replace(",", "")) > 0
+    assert "48,869 字までは届き" in text and "54,161 字以上" in text
     assert len(_materials(text)) == 60
 
 
@@ -117,7 +130,10 @@ def test_f91_none_publication_type_is_not_hoisted(monkeypatch, bridge_offline):
 
 def test_f91_over_budget_names_the_diagnostics_size(monkeypatch, bridge_offline):
     text = _run(monkeypatch, materials_max_chars=2_000)
-    assert re.search(r"うち診断ブロックが [\d,]+ 字", text)
+    assert re.search(r"診断ブロックは [\d,]+ 字", text)              # information form
+    monkeypatch.setattr(mcp_mod, "_INLINE_SAFE_CHARS", 0)
+    text = _run(monkeypatch, materials_max_chars=2_000)
+    assert re.search(r"うち診断ブロックが [\d,]+ 字", text)          # warning form
 
 
 def test_f91_second_id_and_doi_lose_their_url_prefix_only_under_a_budget(monkeypatch, bridge_offline):

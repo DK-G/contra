@@ -396,6 +396,15 @@ BRIDGE_SIGNAL_ROW_ORDER = (
 # F-50: a caller-chosen abstract cut below this would leave too little to score or quote from.
 _MATERIALS_ABSTRACT_MIN_CHARS = 200
 
+# F-91 (2026-11-24): the bybridge size budget is a target, not a hard cap; its purpose is to keep
+# the result inline (Claude Code diverts a large MCP result to a file). Measured over every MCP
+# result in the local session transcripts (2026-09 .. 2026-11-24, 160 diverted): the largest that
+# arrived inline was 48,869 chars, the smallest diverted 54,161; nothing was seen in between. An
+# over-budget result at or below _INLINE_SAFE_CHARS is an information line, not a warning.
+_INLINE_OBSERVED_MAX_CHARS = 48_869
+_DIVERTED_OBSERVED_MIN_CHARS = 54_161
+_INLINE_SAFE_CHARS = 48_000
+
 
 def _materials_lean_prop() -> Dict[str, Any]:
     return {"type": "boolean", "default": False, "description": (
@@ -2019,12 +2028,27 @@ class StdinMcpServer:
                            if abstract_cut else "抄録は切っていません")
                         + f"・bridge_signals は {BRIDGE_SIGNAL_ROW_KEY} の並びにしました（候補は全件返しています）。"
                     )
+                elif size + 150 <= _INLINE_SAFE_CHARS:
+                    # F-91 (2026-11-24 policy): over the target, but inside what arrives inline.
+                    budget_note = (
+                        f"\n- 大きさの予算 (materials_max_chars {budget:,} 字) を約 "
+                        f"{size + 150 - budget:,} 字超えました（情報・F-91）: bridge_signals を並びにし、"
+                        f"抄録を最小の {_MATERIALS_ABSTRACT_MIN_CHARS} 字まで切った結果が約 "
+                        f"{size + 150:,} 字です（候補は全件返しています）。予算は目標で、この大きさは"
+                        f"インラインで届く範囲の内側です（実測: {_INLINE_OBSERVED_MAX_CHARS:,} 字までは"
+                        f"届き、{_DIVERTED_OBSERVED_MIN_CHARS:,} 字以上はファイルに退避された）。"
+                        + ("" if not diagnostics else
+                           f"診断ブロックは {len(diag_line):,} 字です（diagnostics:false で省けます）。")
+                    )
                 else:
                     budget_note = (
                         f"\n- ⚠ 大きさの予算 (materials_max_chars {budget:,} 字) に収まりません: "
                         f"bridge_signals を並びにし、抄録を最小の {_MATERIALS_ABSTRACT_MIN_CHARS} 字まで"
                         f"切っても結果は約 {size + 150:,} 字です（候補は全件返しています。件数は減らして"
                         "いません）。"
+                        f"インラインで届く目安の {_INLINE_SAFE_CHARS:,} 字を超えるので、ファイルに退避される"
+                        f"恐れがあります（実測: {_INLINE_OBSERVED_MAX_CHARS:,} 字までは届き、"
+                        f"{_DIVERTED_OBSERVED_MIN_CHARS:,} 字以上は退避された）。"
                         + ("" if lean else "materials_lean:true で concept_tags を省くと縮みます。")
                         + ("" if not diagnostics else
                            f"うち診断ブロックが {len(diag_line):,} 字で、diagnostics:false で省けます"

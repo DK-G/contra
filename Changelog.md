@@ -19,6 +19,14 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-11-24（CL-0184） bybridge の予算超過を、インラインで届く範囲なら情報の行にする（F-91-R3）
+
+### 概要
+* 計測（コード不変）: 会話記録の MCP 結果で、インラインで届いた最大は 48,869 字、`exceeds maximum allowed tokens` で退避された最小は 54,161 字（退避 160 件）。その間の観測は無い。
+* `src/mcp_server.py`: 定数 `_INLINE_OBSERVED_MAX_CHARS`・`_DIVERTED_OBSERVED_MIN_CHARS`・`_INLINE_SAFE_CHARS`（48,000）。予算を超えても 48,000 字以下なら「約 N 字超えました（情報・F-91）」の 1 行、超えるときだけ「⚠ 収まりません」＋退避の恐れ。材料・候補・順位・診断は不変。
+* `tests/test_bybridge_size_budget.py`（1 件追加・2 件を境 0 で警告の形に）。769 pass。
+* オフライン再生: seihai 11-19（40k）42,352 字・11-21（45k）45,450 字の ⚠ が情報の行に変わり、材料の JSON は 3 回とも同一。
+
 ## 2026-11-22（CL-0183） bybridge の予算で id・doi の URL の接頭辞を省く（F-91-R2）
 
 ### 概要
