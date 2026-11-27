@@ -19,6 +19,15 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-11-27（CL-0185） 本文が無料で読めるか（OpenAlex open_access.is_oa）を byserendipity と read_works に出す（F-95-I）
+
+### 概要
+* 契機: 性能調査 2026-11-26 hAIbit で出力 3 本のうち 2 本が本文有料だった。materials に open_access が無く、呼び手は finalize の後に別に引いて知った。
+* `src/mcp_server.py`: `_open_access_state`・`_open_access_line`（無料 N/M 件と、少ない側の id を 1 行で）。byserendipity raw の診断と read_works に出す。read_works は材料ごとに `oa`・`oa_url` も載せる。
+* `src/openalex/parser.py`: open_access の無いレコードは is_oa を未設定（不明）にする（従来は False）。
+* `tests/test_open_access_line.py`（7 件）。776 pass。
+* 実測: read_works で W2884514743・W2971215008 が `oa:false`、W4366199277 が `oa:true`＋PDF の URL＝調査の手での確認と一致。候補・順位・finalize は不変。
+
 ## 2026-11-24（CL-0184） bybridge の予算超過を、インラインで届く範囲なら情報の行にする（F-91-R3）
 
 ### 概要

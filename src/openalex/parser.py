@@ -76,8 +76,9 @@ def _get_source_meta(work: Dict[str, Any]) -> Dict[str, Any]:
     these. No new Work field is introduced; this rides on the existing flexible source_meta.
     """
     meta: Dict[str, Any] = {}
-    oa = work.get("open_access") or {}
-    if isinstance(oa, dict):
+    oa = work.get("open_access")
+    # F-95: a record without open_access leaves is_oa unset (unknown), not False (closed).
+    if isinstance(oa, dict) and oa:
         meta["is_oa"] = bool(oa.get("is_oa"))
         if oa.get("oa_url"):
             meta["oa_url"] = str(oa.get("oa_url"))

@@ -310,6 +310,42 @@ def _short_ids_line(materials: List[Dict[str, Any]]) -> str:
             f"受け付けます）: {', '.join(short)}")
 
 
+def _open_access_state(work: Any) -> Optional[bool]:
+    """OpenAlex ``open_access.is_oa`` as the parser stored it, or None when the record had none."""
+    meta = getattr(work, "source_meta", None) or {}
+    return bool(meta["is_oa"]) if "is_oa" in meta else None
+
+
+def _open_access_line(works: List[Any]) -> str:
+    """F-95: which candidates OpenAlex lists as free to read, as one grouped line.
+
+    Survey 2026-11-26 (hAIbit): two of the three output picks turned out paywalled (OpenAlex
+    open_access closed, no Europe PMC full text) and the theme can only use papers it can keep a
+    free copy of; the caller learned it only after finalize, by three separate OpenAlex fetches.
+    The parser already reads ``open_access`` on every record. One line, not a per-candidate key,
+    for the same reason as F-65: under materials_max_chars a key costs every abstract tail. The
+    smaller group is listed by id. ``is_oa`` is OpenAlex's judgement (any free location,
+    including green/bronze copies); it is not a licence check.
+    """
+    states = [(_short_work_id(w.id) or str(w.id), _open_access_state(w)) for w in works]
+    free = [i for i, s in states if s is True]
+    closed = [i for i, s in states if s is False]
+    unknown = [i for i, s in states if s is None]
+    line = (f"- 本文が無料で読める候補（OpenAlex open_access.is_oa・F-95）: {len(free)}/{len(states)} 件")
+    if free and closed:
+        name, group = (("無料", free) if len(free) <= len(closed) else ("無料でない", closed))
+        line += f"＝{name}の {len(group)} 件: {', '.join(group)}"
+    elif states and not closed and not unknown:
+        line += "＝全件無料"
+    elif states and not free and not unknown:
+        line += "＝全件無料でない"
+    if unknown and len(unknown) == len(states):
+        line += "（OpenAlex に記載なし＝全件）"
+    elif unknown:
+        line += f"（OpenAlex に記載なし {len(unknown)} 件: {', '.join(unknown)}）"
+    return line + "。無料版の URL は read_works の oa_url で読めます。"
+
+
 def _field_ids_line(works: List[Any]) -> str:
     """F-65: the candidate ids grouped by the OpenAlex Field the home exclusion read.
 
@@ -1149,6 +1185,15 @@ class StdinMcpServer:
         works = [by_id[i] for i in ids if i in by_id]
         materials = [material_from_work(w, include_references=False, include_concept_names=False,
                                         include_concept_tags=False) for w in works]
+        # F-95: read_works is where the caller decides on the few picks, and it has no size
+        # budget, so the open-access state rides on each material (finalize ignores the keys).
+        for w, m in zip(works, materials):
+            state = _open_access_state(w)
+            if state is not None:
+                m["oa"] = state
+            oa_url = (w.source_meta or {}).get("oa_url")
+            if oa_url:
+                m["oa_url"] = oa_url
         missing = [i for i in ids if i not in by_id]
         lines = [f"read_works: {len(ids)} 件を 1 回で取得 -> {len(materials)} 件（抄録は切っていません・F-75）。"
                  "材料はそのまま delegate_finalize へ echo できます。"]
@@ -1158,6 +1203,7 @@ class StdinMcpServer:
             lines.append(f"- id の形が違うので読みませんでした: {', '.join(invalid)}")
         if works:
             lines.append(_field_ids_line(works))
+            lines.append(_open_access_line(works))
         title_only = title_only_line(materials)
         if title_only:
             lines.append(title_only)
@@ -1330,6 +1376,7 @@ class StdinMcpServer:
                 + ("\n" + _short_ids_line(materials) if materials else "")
                 + ("\n" + _field_ids_line(works) if works and home_ids else "")
                 + ("\n" + _subfield_ids_line(works) if works and subfield_line else "")
+                + ("\n" + _open_access_line(works) if works else "")
             )
             return diag + "\n\n" + _materials_json(materials)
 

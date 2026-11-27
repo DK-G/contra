@@ -1187,6 +1187,15 @@ F-41-I の計器で「核の語はプールに入っていない」と確定し�
 
 ## 対処済み
 
+### F-95-I. byserendipity(raw_only)／read_works — **OpenAlex の open_access.is_oa（本文が無料で読めるか）を出す。byserendipity は候補をまとめた 1 行（少ない側を id で名指す）、read_works は材料ごとに `oa`・`oa_url`** — **対処済み 2026-11-27（計器のみ。候補・順位・抄録の切り方の規則・finalize は不変）**
+
+- 観測（性能調査 2026-11-26 hAIbit・`agents/reports/contra-survey/failures.md` の末尾の行に採番）: 出力 3 本のうち上位 2 本（W2884514743・W2971215008）が本文有料で、「本文を無料で手元に置ける資料」が条件のテーマで当たりが 0 になった。materials に open_access が無く、呼び手は finalize の後に OpenAlex を 3 回別に引いて知った。出力の外で落ちた W4366199277（JGME 2023）は無料だった。パーサ（`src/openalex/parser.py::_get_source_meta`）は全レコードの open_access を source_meta に読んでいたのに、出力のどこにも出ていなかった。
+- 変えたこと: `src/mcp_server.py::_open_access_line` — 「本文が無料で読める候補（OpenAlex open_access.is_oa・F-95）: N/M 件＝無料（または無料でない）の k 件: W…」。少ない側の id を並べる（F-65 と同じく、候補ごとの欄にすると materials_max_chars の下で全件の抄録が縮むため 1 行にした）。byserendipity raw の診断と read_works に出す。read_works は予算が無く、少数の候補を決める場なので、材料ごとに `oa`（bool）と `oa_url` も載せる（finalize は読まない欄・`work_from_material` の復元は不変をテストで確認）。パーサは open_access の無いレコードで is_oa を False にしていたので、**記載なし（不明）として未設定に変えた**（全文取得の `_is_oa` は `get` で読むので挙動は同じ）。
+- 実測（2026-11-27 21:05・read_works 1 回・OpenAlex の id 一覧の取得 1 回）: before＝3 件とも open_access の情報なし。after＝「1/3 件＝無料の 1 件: W4366199277」、材料は W2884514743 `oa:false`・W2971215008 `oa:false`・W4366199277 `oa:true`＋`oa_url`（JGME の PDF）＝**調査の夜に手で 3 回引いた結果と一致**。
+- 大きさ: byserendipity の行は id 11 字＋区切り 2 字×少ない側（最大 30 件）＋前後約 100 字＝最大約 0.5k 字。予算 45,000 の下では抄録の末尾が 1 件あたり約 8 字縮む見込み（再生では測っていない）。
+- 検証していないこと: byserendipity の semantic 検索の応答が open_access を含むかは実 API で確かめていない（OpenAlex の日次予算が 09:00 JST リセットで、07:05 の seihai と共有のため、今夜は意味検索を叩かなかった）。含まなければ行は「記載なし＝全件」と出る＝次の実行の行で分かる。テスト: `tests/test_open_access_line.py`（7 件）。776 pass。
+- 処方（出力の選び方で無料を優先する、`is_oa` で落とす）は入れていない。無料が条件になるのは hAIbit 型のテーマだけで、seihai には関係しない。呼び手が行を見て採点で扱う。
+
 ### F-91-R3. bybridge — **インラインで届く上限を会話記録で実測した（届いた最大 48,869 字・退避の最小 54,161 字）。予算を超えても 48,000 字以下なら「⚠ 収まりません」でなく情報の行にする** — **対処済み 2026-11-24（予算の行の文言のみ。材料・候補・順位・診断は不変）**
 
 - 計測（**コードは変えずに・OpenAlex は叩かない**）: このマシンの Claude Code の会話記録（`~/.claude/projects/*/*.jsonl` とサブエージェント分。2026-09〜11-24）から、MCP ツールの結果をすべて拾い、インラインで届いたものと「result (N characters) exceeds maximum allowed tokens. Output has been saved to …」で退避されたもの（160 件）に分けた（走査のスクリプトは `output/f91/scan_mcp_inline_limit.py`。output/ は git の外）。
