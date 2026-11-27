@@ -996,7 +996,9 @@ class StdinMcpServer:
                     "(F-75). For a candidate whose abstract materials_max_chars cut, a seed or "
                     "home-excluded paper named in the diagnostics, or any id you want to read "
                     "before scoring. Echo a returned material to delegate_finalize as you would a "
-                    "collected one; the quotes are then checked against the full text. No theme, "
+                    "collected one; the quotes are then checked against the full text. Each "
+                    "material also carries `oa` (OpenAlex open_access.is_oa: a free copy exists) "
+                    "and `oa_url` when OpenAlex lists one (F-95); finalize ignores both. No theme, "
                     "no history, no LLM."
                 ),
                 "inputSchema": {
