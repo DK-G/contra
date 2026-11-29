@@ -509,9 +509,86 @@ def score_only_ids(materials: Sequence[Dict[str, Any]]) -> Set[str]:
     ids: Set[str] = set()
     for i, material in enumerate(materials):
         marked = {str(k) for k in (material.get(UPSTREAM_EMPTY_KEY) or [])}
-        if all(material.get(k) is None and k not in marked for k in ("title", "abstract")):
+        # F-55 (2026-11-29): a score-only row may carry ``upstream_empty: ["abstract"]`` so the
+        # hollow split can count it as title-only scoring; the mark alone is not an echo.
+        # Only an echoed (or marked-empty) title makes the row a material echo.
+        if material.get("title") is None and "title" not in marked \
+                and material.get("abstract") is None:
             ids.add(str(material.get("id") or f"#{i}"))
     return ids
+
+
+# F-55 (seihai 2026-10-13, measured 2026-11-29): a candidate whose abstract is empty upstream is
+# scored on its title alone, and finalize folded "shallow structure" and "nothing to judge" into
+# one hollow count. Replaying the session logs: 1,970 of 2,005 hollow rows arrived as id + scores
+# only, so finalize never saw the abstract; joined to the collect results of the same session,
+# 64 of 156 hollow bybridge candidates (41%) had no abstract. The collect tools run in the same
+# server process as finalize, so remember the abstract state of every id they returned and split
+# the hollow count with it. The callers' payload is unchanged.
+_ABSTRACT_STATE: Dict[str, str] = {}
+_ABSTRACT_STATE_MAX = 20000
+
+
+def _short_id(value: Any) -> str:
+    return str(value or "").rsplit("/", 1)[-1]
+
+
+def _abstract_state_of(material: Dict[str, Any]) -> Optional[str]:
+    """"empty" / "title_only" / "present" from a material's own fields, or None if not sent."""
+    marked = {str(k) for k in (material.get(UPSTREAM_EMPTY_KEY) or [])}
+    if "abstract" in marked:
+        return "empty"
+    if "abstract" not in material:
+        return None
+    value = material.get("abstract")
+    if value is None or not str(value).strip():
+        return "empty"
+    return "title_only" if material.get(TITLE_ONLY_ABSTRACT_KEY) else "present"
+
+
+def note_abstract_state(materials: Sequence[Dict[str, Any]]) -> None:
+    """Remember the abstract state of every candidate a collect tool returned (F-55)."""
+    for material in materials:
+        sid = _short_id(material.get("id"))
+        state = _abstract_state_of(material)
+        if not sid or state is None:
+            continue
+        if sid not in _ABSTRACT_STATE and len(_ABSTRACT_STATE) >= _ABSTRACT_STATE_MAX:
+            _ABSTRACT_STATE.pop(next(iter(_ABSTRACT_STATE)))
+        _ABSTRACT_STATE[sid] = state
+
+
+def hollow_abstract_line(
+    materials: Sequence[Dict[str, Any]], hollow_ids: Sequence[str],
+) -> Optional[str]:
+    """Split the hollow count by what the score was judged on (F-55). Gates are unchanged.
+
+    The caller's own echo wins; a score-only row falls back to what this server's collect
+    tools returned. Silent when no hollow candidate is known to lack an abstract.
+    """
+    by_id = {_short_id(m.get("id")): m for m in materials}
+    counts = {"empty": 0, "title_only": 0, "present": 0, "unknown": 0}
+    no_abstract: List[str] = []
+    for hid in hollow_ids:
+        sid = _short_id(hid)
+        state = _abstract_state_of(by_id.get(sid, {})) or _ABSTRACT_STATE.get(sid) or "unknown"
+        counts[state] += 1
+        if state in ("empty", "title_only"):
+            no_abstract.append(sid)
+    if not no_abstract:
+        return None
+    line = (
+        f"hollow {len(hollow_ids)} 件の抄録 (F-55): 上流で空 {counts['empty']} 件"
+        + (f"・題の再掲だけ {counts['title_only']} 件" if counts["title_only"] else "")
+        + f"＝題だけで採点（構造が浅いのか、判断する材料が無いのかは区別できない）"
+        f"／抄録あり {counts['present']} 件"
+    )
+    if counts["unknown"]:
+        line += f"／不明 {counts['unknown']} 件（この contra の収集結果に無く、点数だけで送られた）"
+    shown = no_abstract[:20]
+    line += f"。題だけで採点: {', '.join(shown)}" + (" ほか" if len(no_abstract) > len(shown) else "")
+    line += "。抄録が要る候補は read_works で読み直せます（上流で空なら同じ）。"
+    return line
 
 
 def score_only_summary(

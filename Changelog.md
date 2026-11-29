@@ -19,6 +19,15 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-11-29（CL-0186） delegate_finalize の hollow を「抄録が上流で空（題だけで採点）／抄録あり／不明」に分けて出す（F-55-I）
+
+### 概要
+* 契機: seihai 2026-10-13 の F-55（hollow の中で「構造が浅い」と「判断する材料が無い」が区別できない）。会話記録の再生で、hollow の 98% は点数だけで届き、finalize は抄録の有無を見ていなかった。bybridge の hollow の 41% は抄録が上流で空。
+* `src/pipeline/delegate.py`: `note_abstract_state`・`hollow_abstract_line`。`score_only_ids` は点数だけの行が `upstream_empty: ["abstract"]` を持っていても点数だけと扱う。
+* `src/mcp_server.py`: `_materials_json` で抄録の有無を覚え、delegate_finalize の診断に 1 行出す（題だけで採点した候補が 0 件なら出さない）。
+* `tests/test_hollow_abstract_split.py`（6 件）。782 pass。
+* 実測: seihai 11-23 の finalize の再生で「hollow 26」→「上流で空 14 件＝題だけで採点／抄録あり 12 件」。ゲート・採点・描画は不変。
+
 ## 2026-11-27（CL-0185） 本文が無料で読めるか（OpenAlex open_access.is_oa）を byserendipity と read_works に出す（F-95-I）
 
 ### 概要

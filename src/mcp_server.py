@@ -89,7 +89,9 @@ from src.pipeline.delegate import (
     echo_completeness_warnings,
     has_unverifiable_failure,
     finalize_delegated_document,
+    hollow_abstract_line,
     material_from_work,
+    note_abstract_state,
     score_only_ids,
     score_only_summary,
     title_only_line,
@@ -411,6 +413,9 @@ def _materials_json(materials: List[Dict[str, Any]]) -> str:
     saved it to a file that Read could not page, and the caller cut it apart with Grep. One
     field per line keeps every line about as long as the longest abstract.
     """
+    # F-55: every candidate list a tool returns passes here, so remember which abstracts were
+    # empty upstream; delegate_finalize splits its hollow count with it.
+    note_abstract_state(materials)
     rows = []
     for m in materials:
         fields = [f"{json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}"
@@ -2220,6 +2225,11 @@ class StdinMcpServer:
         )
         if malformed_line:
             diag_line += f"\n  ・{malformed_line}"
+        hollow_line = hollow_abstract_line(materials, [
+            str(r["id"]) for r in diag.get("rejections", [])
+            if str(r.get("floor", "")).startswith("hollow")])
+        if hollow_line:
+            diag_line += f"\n  ・{hollow_line}"
         # F-15: the percentile bar is a quantile of THIS batch, so the same candidate can pass
         # in one submission and fail in another. Show the batch-relative bar next to the fixed
         # floor and what each would have passed, so the caller can tell "not good enough" from
