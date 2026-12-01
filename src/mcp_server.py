@@ -493,15 +493,16 @@ def _home_domain_line(cands, stats: Dict[str, Any]) -> str:
     from src.pipeline.collect import DOMAIN_NAMES, work_domain_id
     homes = stats.get("home_domains") or []
     if not homes:
-        return ("- ホーム領域の後回し (F-85-D): 無効（home_domain_preference:false、"
-                "またはシードのホーム Field が分からない）＝bridge ごとの枠は OpenAlex の返した順で埋めた。")
+        return ("- ホーム領域の後回し (F-85-D): 無効（既定。2026-12-01 に seihai の実運用の採点で効かず既定を戻した。"
+                "有効は home_domain_preference:true。true でもシードのホーム Field が分からなければ無効）"
+                "＝bridge ごとの枠は OpenAlex の返した順で埋めた。")
     names = "・".join(DOMAIN_NAMES.get(d, d) for d in homes)
     inside = sum(1 for w in cands if work_domain_id(w) in homes)
     return (f"- ホーム領域の後回し (F-85-D): bridge ごとの枠を、シードのホーム領域（{names}）の外の"
             f"引用側から先に埋めた。返した順なら入っていたホーム領域内の引用側 {stats.get('deferred', 0)} 件を"
             f"後回しにした／交差候補 {len(cands)} 件のうちホーム領域内 {inside} 件"
             "（ホーム Field と Topic は従来どおり除外済み。領域内は除外せず、枠が余れば入る）。"
-            "従来の順は home_domain_preference:false。")
+            "opt-in（home_domain_preference:true）。既定は返した順。")
 
 
 def _bybridge_materials_max_chars_prop() -> Dict[str, Any]:
@@ -956,12 +957,14 @@ class StdinMcpServer:
                         "materials_lean": _materials_lean_prop(),
                         "materials_abstract_chars": _materials_abstract_chars_prop(),
                         "materials_max_chars": _bybridge_materials_max_chars_prop(),
-                        "home_domain_preference": {"type": "boolean", "default": True, "description": (
-                            "F-85-D: fill each bridge's share of the 60 cross-candidates with citers OUTSIDE "
+                        "home_domain_preference": {"type": "boolean", "default": False, "description": (
+                            "F-85-D (opt-in since 2026-12-01; default ON 11-16..11-30): fill each bridge's share of the 60 cross-candidates with citers OUTSIDE "
                             "the seeds' home OpenAlex Domain first (e.g. outside Social Sciences for a Finance "
                             "roster); same-Domain citers are deferred, not dropped. Measured on 1,680 "
                             "caller-scored candidates (28 runs): same-Domain sibling Fields 81% anomaly "
-                            "(Business/Accounting under Finance 96%) vs other Domains 65%. false = page order.")},
+                            "(Business/Accounting under Finance 96%) vs other Domains 65%. In production it did not help: "
+                            "seihai's scores, 12 ON runs vs 13 OFF runs, anomaly 78% vs 74%, so the default is "
+                            "page order again. false (default) = page order.")},
                         "bridge_order": {"type": "string", "enum": ["pool", "small_first"], "default": "pool", "description": (
                             "F-85-S (opt-in): the order the per-bridge scan walks the pool. 'pool' (default) = "
                             "bridges most seeds share first. 'small_first' = least-cited bridges first, so "
@@ -1792,7 +1795,7 @@ class StdinMcpServer:
         domain_stats: Dict[str, Any] = {}
         cands = collect_citation_candidates(
             seeds, CollectConfig(home_topic_exclusion=home_topic_exclusion,
-                                 home_domain_preference=bool(args.get("home_domain_preference", True))),
+                                 home_domain_preference=bool(args.get("home_domain_preference", False))),
             max_count=60, used_ids=used_ids, bridges=bridge_pool, stats=domain_stats,
         )
         # C(ii): theme relevance leads the ranking, citations demoted to a tie-breaker;

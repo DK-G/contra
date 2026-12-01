@@ -19,6 +19,17 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-12-01（CL-0187） bybridge の F-85-D（ホーム領域の外を先に取る）を既定から外し opt-in に戻す（F-85-D-X）
+
+### 概要
+* 契機: 11-16 に既定 ON にした F-85-D の実運用の判定（12-01 頃に再集計と決めていた）。
+* 実測（API なし・`scripts/f85d_production_check.py`）: seihai の採点で OFF 13 回 anomaly 74% 対 ON 12 回 78%（レーンをそろえて +6.3pt）。撤回条件に当たった。
+* `src/pipeline/collect.py`・`src/mcp_server.py`: `home_domain_preference` の既定を `False` に。説明文と無効時の診断の行を更新。
+* `tests/test_home_domain_preference.py`: ON を前提にしたテストは引数で ON を渡す。既定が返した順になるテストを 1 件追加。783 pass。
+* キャッシュ再生（llm-evolve 11-20）: 既定の出力は ON と 34/60 一致、`true` は 11-21 の出力と 60/60 一致。
+
+---
+
 ## 2026-11-29（CL-0186） delegate_finalize の hollow を「抄録が上流で空（題だけで採点）／抄録あり／不明」に分けて出す（F-55-I）
 
 ### 概要

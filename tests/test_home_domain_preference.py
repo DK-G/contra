@@ -63,7 +63,7 @@ def _seeds():
 def test_other_domain_citers_take_the_share_first(monkeypatch):
     _patch(monkeypatch, _Client())
     stats: Dict = {}
-    out = collect_citation_candidates(_seeds(), CollectConfig(), max_count=60,
+    out = collect_citation_candidates(_seeds(), CollectConfig(home_domain_preference=True), max_count=60,
                                       bridges=[f"B{i}" for i in range(10)], stats=stats)
     assert len(out) == 60
     per_bridge = {}
@@ -85,7 +85,7 @@ def test_unfiled_records_go_after_same_domain(monkeypatch):
             return {"results": junk + res}
 
     _patch(monkeypatch, _Unfiled())
-    out = collect_citation_candidates(_seeds(), CollectConfig(), max_count=60,
+    out = collect_citation_candidates(_seeds(), CollectConfig(home_domain_preference=True), max_count=60,
                                       bridges=[f"B{i}" for i in range(10)])
     assert not any("idx" in w.id for w in out)
 
@@ -121,9 +121,22 @@ def test_bybridge_reports_the_preference(monkeypatch):
     args = {"theme_overview": "t" * 200, "goal": "g", "why_problem": "w",
             "approach_type": "application", "assumptions": ["a", "b"], "scope_field": "finance",
             "materials": True, "no_history": True, "min_seeds": 0, "seed_count": 2}
-    text = mcp_mod.StdinMcpServer().handle_tool_call("bybridge_collect", args)["content"][0]["text"]
+    text = mcp_mod.StdinMcpServer().handle_tool_call(
+        "bybridge_collect", {**args, "home_domain_preference": True})["content"][0]["text"]
     assert seen["pref"] is True
     assert "ホーム領域の後回し (F-85-D)" in text and "Social Sciences" in text and "7 件" in text
     assert "ホーム領域内 1 件" in text
     mcp_mod.StdinMcpServer().handle_tool_call("bybridge_collect", {**args, "home_domain_preference": False})
     assert seen["pref"] is False
+    # 2026-12-01: the default is page order again (F-85-D did not lower seihai's anomaly rate).
+    text = mcp_mod.StdinMcpServer().handle_tool_call("bybridge_collect", args)["content"][0]["text"]
+    assert seen["pref"] is False
+
+
+def test_default_is_page_order(monkeypatch):
+    _patch(monkeypatch, _Client())
+    stats: Dict = {}
+    out = collect_citation_candidates(_seeds(), CollectConfig(), max_count=60,
+                                      bridges=[f"B{i}" for i in range(10)], stats=stats)
+    assert all(work_domain_id(w) == "2" for w in out)
+    assert stats["home_domains"] == [] and stats["deferred"] == 0

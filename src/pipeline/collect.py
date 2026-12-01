@@ -63,7 +63,10 @@ class CollectConfig:
     # 1,680 candidates the callers scored over 28 runs, same-Domain sibling 81% anomaly
     # (Business/Accounting under a Finance home 96%, 0 useful) vs other-Domain 65%. Same-Domain
     # citers are deferred, not dropped (they fill any share the others cannot). False = page order.
-    home_domain_preference: bool = True
+    # 2026-12-01: default back to False (page order). seihai's production scores, 12 ON runs vs
+    # 13 OFF runs: anomaly 78% vs 74% (lane-matched +6.3 pt, 4 of 6 lanes worse), which meets the
+    # 11-16 revert condition. True stays available as an opt-in.
+    home_domain_preference: bool = False
     # F-52 (2026-10-11): in the semantic Track B collection, a record whose abstract opens with
     # the same text as one already kept is the same paper under another OpenAlex id (a
     # repository copy titled "SUMMARY" or "….pdf", no DOI or a deposit DOI), which the
