@@ -3939,3 +3939,23 @@ seihai 側の日次・週次ルーティンは、当日の失敗を上記の該�
 - **bynote 相当**: 3 距離とも実文献を引き当てた（byserendipity raw・history_key `seihai-r02-bynote`）: Near＝Poisson 率の逐次推定 1973・SPRT の最適性 1948／Far＝イベント数で解析時点を決める試験 2001・試験期間の予測 2021／Very Far＝不完全検出の占有率 2002・非検出の解釈 2012。
 
 > **contra 側注記（2026-12-01 失敗対処デー・11-30 r01／12-01 r02 の 2 回分）**: 新しい様式は無い、と読む。再現として記録する: (1) byrepo の F-14／F-20 型の収穫ゼロ（11-30 三重障壁は主題の実装 0 件・12-01 GP は r02 で 5 週連続）。F-41-R／F-43-M／F-29-W／F-48 の処方はどれも既定にしておらず、新しい処方は今回も置かない。(2) delegate_finalize の F-15（11-30 byserendipity は分位の母数 6 で通過済み 2 本が落ち、12-01 は母数 12 で 0.001 差・bybridge は母数 4）。2026-09-27 の F-15-U の決定どおり（ゲートの変更は人の A–E 採点が要る）で、コードは変えない。(3) bybridge の F-85 系「主題の古典 bridge → 会計の開示研究」（11-23・11-28・11-30 の 3 回目。12-01 は BLL 1992 から会計・経営 17/60 と無関係な GA 応用）。同じ日に F-85-D（領域外を先に取る）を実運用の採点で数え直し、効かなかったので既定から外した＝「対処済み」節 F-85-D-X。(4) F-22（12-01 の Reality Check は 11-24 に続き 2 回目の分位落ち）。(5) 12-01 の bybridge の 45,396 字（予算 45,000）は F-91-R3 の規則どおり情報の行で、インラインに届いた＝正常。(6) 12-01 の不正な id（`W2889694347x`）は F-79-R が弾いた＝計器どおり。
+
+### 2026-12-02 r03（F4・seihai 水曜）
+- **byrepo（structured・GitHub・pool 20・keyword_fair_share）**: テーマ「決定木ルール生成器の通過 0・特徴量空間の情報量を null と比べる／残りの発見数を見積もる」。**主題の実装 0 件**（F-14／F-20 型の再現）。上位は汎用決定木ライブラリ・取引フレームワーク・López de Prado 系教材。`permutation test`／`feature importance` を名前・説明に掲げるリポはプールに 0 件（README 言及のみ）。
+- **byserendipity（raw_only・facet 3・60 件全件提出）**: Near＝特徴選択の null 検定 22・Far＝石油探鉱の空井戸 17・Very Far＝種蓄積曲線 21。anomaly 0・hollow 0・**通過 18・出力 4**・接地検証失敗なし・relationship 漏れなし。近いが有用（F-22）1 件＝小標本の特徴選択 2006（距離 0.42 で落選）。収穫あり。
+- **bybridge（materials・lean・budget 45,000・約 33k 字）**: 観測 (i) 最頻 bridge の上位 10 件占有率 **30%**（全体 23%）・通行 bridge 34 本・候補あたり 2.17 本。(ii) 最頻 bridge＝Fama 1970「Efficient Capital Markets」＝主題ドメインの基礎文献。ただし**交差候補 60 件中 30 件が主題外（経営戦略・会計・ESG・SNS）で呼び手採点 anomaly**＝Fama 1970（被引用 33k）経由で分野外の引用者が流入。通過 6・出力 2（P-curve 2014・surrogate data 1992）。抄録欠損 28/60。
+- **bynote 相当**: 3 距離とも byserendipity raw の結果から実文献を引き当てた（小標本の特徴選択 2006／石油探鉱の最適停止 1990・ランダム掘削 1976／非復元抽出の種数下限 2012）。
+
+## 2026-12-03 (Thu) r04 / F5 microstructure — テーマ「出来高バーストを時刻別プロファイルで割り、相対スプレッドで絞る新語彙（S-192）は、予定された山と情報のある山を分けて現職 STA/LTA を置き換えられるか」（英語）
+- **byrepo**: 省略（S-62・11-26 の裁定どおり。r04 は 5 回連続の語彙衝突で収穫ゼロだった）。失敗ではなく不実施。
+- **byserendipity（raw_only・facet 3・60 件全件提出・lean・budget 45,000＝41k 字）**: Near＝ネットワークの日周ベースライン 25・Far＝水文の放流と洪水の分離 11・Very Far＝神経の自発／誘発 24（3 facet とも home_converged なし＝先週の Near 棄却は Near をホーム外に置いて解消）。anomaly 12・hollow 40・**通過 2・出力 2**（PNAS 2021 自発ベータバーストと外部刺激の競合／Stat Comput 2020 周期到着の分類）。接地検証失敗なし・relationship 漏れなし。分位ゲート 0.482 が母数 8 件で決まり、固定フロア 0.2 なら 8 件通過（F-15 の型、再現）。has_causal_pm=false の 2 件が F-10 で 0.45 に頭打ち。
+- **bybridge（materials・lean・budget 45,000＝33.5k 字）**: 観測 (i) 最頻 bridge の上位 10 件占有率 **30%**（全体 28%・通行 28 本・候補あたり 2.17 本）。11/12 40%→11/19 50%→11/26 70%→本日 30%。(ii) 最頻 bridge＝Glosten–Milgrom 1985（主題ドメインの基礎文献・4 回連続同じ）。**シード 20 件は主題そのもの**（FX の日中周期性の検出 2006・FX 取引活動の周期性 2022・EBS の日中季節性 2006・NYSE スプレッドの日中パターン 1992）だが、交差候補 60 件は会計開示 19・株価予測 17 など **呼び手採点 anomaly 55・hollow 4・通過 0・出力 0（saturated）**。「上位は多様化したが収穫はゼロ」の新様式が 4 回続いた（収穫 1→0→0→0）。
+- **呼び手のミス（接地検証失敗 1 件）**: bybridge の唯一の echo 候補 W2063606086 に、byserendipity 側の why_problem にしか無い文（"Normalising may also…"）を theme_quote として送った＝bybridge の提出テーマ本文に無いので棄却は正しい。ツールの欠陥ではない。
+- **bynote 相当**: 3 距離とも byserendipity raw の結果から実文献を引き当てた（周期到着の分類 2020・周期トラフィックの学習 2008／自動洪水イベント分離 2020／自発と誘発の加算性 2011・PNAS 2021）。
+
+## 2026-12-04 (Fri) r05 / F9 LLM — テーマ「バンドのタッチは、レンジでは行き過ぎ・ブレイクでは初動。同じ信号が状態で逆の意味になるとき、入りの時点で状態を見分ける」（英語）
+
+- **byrepo（structured・github・pool 20・keyword_fair_share）**: 主題の実装 0 件（F-14 再現）。5 語のうち bollinger breakout・band squeeze・volatility expansion・trade attribution の 4 語が名前/説明/topics 一致 0（README のみ 4・3・2・4 件）。theme 関連度最大 0.2・語彙衝突警告。上位は売買 bot（hummingbot 等）と教科書コード。
+- **byserendipity（raw_only・facet 3・60 件全件提出・lean・budget 45,000＝41.2k 字）**: 火山の不穏 17・流行検知 22・生態系の臨界転換 21（home_converged なし）。anomaly 25・hollow 0・通過 10・出力 3・**接地検証失敗 0・relationship 漏れ 0**。分位ゲート 0.284。出力 3 本（Am Nat 2017・Sci Rep 2025・Ecology 2012）はいずれも主題（状態の転換の判別子）に直接当たった。成功回。
+- **bybridge（materials・lean・budget 45,000＝33.1k 字）**: 観測 (i) 最頻 bridge の上位 10 件占有率 **80%**（全体 25%・通行 31 本・候補あたり 2.50 本・共有 bridge 1 本だけ 26/60）。11/26 70%→本日 80%（r04 の 12/03 は 30%）。(ii) 最頻 bridge＝Brock–Lakonishok–LeBaron 1992（主題ドメインの古典・名簿由来の分野外ハブではない）。交差候補は Stock Market Forecasting Methods 35（ML の株価予測）と会計・経営 18＝**主題から外れた「古典 bridge → ML 予測・会計」の再現**。anomaly 53/60・通過 1・fallback 出力 1（Hamilton 1990・0.17・抄録欠損）。分位の母数 7 件。**収穫はシード側**（RIBAF 2022「通貨のテクニカル規則は時系列モメンタムで全部説明される」・LUT 2018 Bollinger 最適化）＝シードは出力に入らない（F-76）ので read_works で拾った。
+- **bynote 相当**: 3 距離とも当日の raw／read_works から実文献を引き当てた（RIBAF 2022／JAMIA 2011／Ecology 2012）。
