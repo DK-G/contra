@@ -9,6 +9,8 @@ usage:
   python scripts/bybridge_replay_cache.py <contra_repo> <work_dir> record
   python scripts/bybridge_replay_cache.py <contra_repo> <work_dir> variants \
       '{"now":{}, "small":{"bridge_order":"small_first"}}'
+  python scripts/bybridge_replay_cache.py <contra_repo> <work_dir> record_variants '{"defer":{...}}'
+      (fetches live only on a cache miss; F-85-F)
 """
 import json
 import pickle
@@ -33,7 +35,7 @@ def cached_get(self, params):
     k = _key(params)
     if k in cache:
         return cache[k]
-    if mode != "record":
+    if mode not in ("record", "record_variants"):
         # variants must not fetch: a per_page difference re-asks the same filter -> take a
         # larger cached page with the same filter and cut it.
         f = str(params.get("filter", ""))
@@ -108,6 +110,14 @@ if mode == "record":
     pickle.dump({"seeds": seeds, "kw": kw}, open(scratch / "capture.pkl", "wb"))
     CACHE.write_bytes(pickle.dumps(cache))
     print("recorded", len(cache), "responses")
+elif mode == "record_variants":
+    # F-85-F (2026-12-04): a variant whose 2-hop filter differs (defer_fields) needs its own
+    # pages: fetch only what the cache misses, then keep it for later offline replays.
+    for tag, extra in json.loads(sys.argv[4]).items():
+        run(extra, tag)
+        print("ran", tag)
+    CACHE.write_bytes(pickle.dumps(cache))
+    print("cached", len(cache), "responses")
 else:
     for tag, extra in json.loads(sys.argv[4]).items():
         run(extra, tag)

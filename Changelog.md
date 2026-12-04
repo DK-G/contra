@@ -19,6 +19,19 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-12-04（CL-0188） bybridge に opt-in `defer_fields`（呼び手が名指した Field を 2-hop から外す）を足す（F-85-F）
+
+### 概要
+* 契機: F-85 系（主題の古典 bridge → 会計・経営／ML の株価予測）が seihai で 11-23〜12-04 に 7 回。12-01 の F-85-D-X が「枠の順ではない側を測る」と残した。
+* 計測（API なし・`scripts/f85b_signal_vs_score.py`）: 呼び手の採点 1,980 件・30 回。候補の Field が Business, Management and Accounting の 505 件は anomaly 98%（0.35 以上 2 件）。次に悪い 50 件以上の Field は 86%。
+* `src/pipeline/collect.py`: `CollectConfig.defer_field_ids`・`_citation_query(extra_field_ids=…)`。埋まらなければ外さない OR 走査で最後に補う。
+* `src/mcp_server.py`: 引数 `defer_fields`（読めない名前はエラー）・診断の 1 行「後回しにした Field (F-85-F)」。既定は空。
+* `scripts/bybridge_replay_cache.py`: キャッシュに無いページだけを取る `record_variants`。`scripts/f85f_compare.py`: 2 つの腕の Field と呼び手の点数の比較。
+* 実測（実 OpenAlex・$0.038）: seihai 12-03 r04 は外れた 28 件が 0.01〜0.11、上位に Detecting toxic flow・日中出来高の ACV 予測。12-04 r05 は外れた 18 件が 0.02〜0.03、入ったのは主に ML の株価予測。
+* `tests/test_defer_fields.py`（7 件）。790 pass。
+
+---
+
 ## 2026-12-01（CL-0187） bybridge の F-85-D（ホーム領域の外を先に取る）を既定から外し opt-in に戻す（F-85-D-X）
 
 ### 概要

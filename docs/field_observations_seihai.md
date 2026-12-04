@@ -1127,7 +1127,7 @@ F-41-I の計器で「核の語はプールに入っていない」と確定し�
 - 観測: `official-stockfish/Stockfish` が「issues 2件 / open 2 / closed 0」、OpenBench・Pikafish・Fairy-Stockfish・variant-nnue-tools が「issues 5件」。GitHub の実数は Stockfish 1,100・OpenBench 181・Fairy-Stockfish 533 件。
 - 機序: `_fetch_issue_signal` は直近 5 件（PR を除く。F-78-R 以降は、直近 5 件がすべて PR ならその前の issue 5 件）を採点し、その標本の件数をそのまま「issues N件」と書いていた。総数は取っていない（取るには別の呼び出しが要る）。
 
-### F-85. bybridge — **シードが主題に合っていても、bridge が「広く使われる手法・基礎の論文」だと、交差候補はその手法の利用者（構造を共有しない分野）で埋まる**（性能調査 2026-11-02 メタグモ「候補の中身」と 2026-11-04 EX将棋「巨大な基礎論文への吸収」の 2 回目で採番・2026-11-06 起票・**未対処・判断待ち**） → **2026-11-13 計器を足した＝「対処済み」節 F-85-I。処方 (a)（被引用の上限）は seihai の 2 テーマの採点で anomaly を分けない＝効かない見込み。判断待ちは (b) と性能調査の巨大な基礎文献の形** → **2026-11-16: 呼び手の採点 1,680 件で、効くのは距離ではなく「ホーム領域の兄弟 Field」だと分かった。bridge ごとの枠をホーム領域の外の引用側から先に埋める（既定・F-85-D）。「対処済み」節 F-85-D** → **2026-11-21: llm-evolve 11-20 の「シード全員が使うベンチマーク一式」の形に、被引用の小さい bridge から走査する opt-in を足した（F-85-S）** → **2026-12-01: F-85-D を実運用の採点 25 回で数え直し（OFF 74% 対 ON 78%）、撤回条件に当たったので既定を戻した（opt-in に残す）＝「対処済み」節 F-85-D-X。F-85 本体（基礎文献の bridge → 利用者の分野）は未対処のまま。seihai で 11-23・11-28・11-30 に「主題の古典 bridge → 会計の開示研究」として再現**
+### F-85. bybridge — **シードが主題に合っていても、bridge が「広く使われる手法・基礎の論文」だと、交差候補はその手法の利用者（構造を共有しない分野）で埋まる**（性能調査 2026-11-02 メタグモ「候補の中身」と 2026-11-04 EX将棋「巨大な基礎論文への吸収」の 2 回目で採番・2026-11-06 起票・**未対処・判断待ち**） → **2026-11-13 計器を足した＝「対処済み」節 F-85-I。処方 (a)（被引用の上限）は seihai の 2 テーマの採点で anomaly を分けない＝効かない見込み。判断待ちは (b) と性能調査の巨大な基礎文献の形** → **2026-11-16: 呼び手の採点 1,680 件で、効くのは距離ではなく「ホーム領域の兄弟 Field」だと分かった。bridge ごとの枠をホーム領域の外の引用側から先に埋める（既定・F-85-D）。「対処済み」節 F-85-D** → **2026-11-21: llm-evolve 11-20 の「シード全員が使うベンチマーク一式」の形に、被引用の小さい bridge から走査する opt-in を足した（F-85-S）** → **2026-12-01: F-85-D を実運用の採点 25 回で数え直し（OFF 74% 対 ON 78%）、撤回条件に当たったので既定を戻した（opt-in に残す）＝「対処済み」節 F-85-D-X。F-85 本体（基礎文献の bridge → 利用者の分野）は未対処のまま。seihai で 11-23・11-28・11-30 に「主題の古典 bridge → 会計の開示研究」として再現** → **2026-12-04: 呼び手の採点 1,980 件を候補の Field で割ると、Business, Management and Accounting だけが anomaly 98%（505 件・0.35 以上 2 件）。呼び手が名指した Field を 2-hop の問い合わせから外す opt-in `defer_fields` を足した＝「対処済み」節 F-85-F。既定は不変。seihai が渡すかは人間の判断**
 
 - 観測 1（11-02 メタグモ）: シードが可視化の手法（ワードクラウド）で、交差候補 60 件は農家の聞き取り・小児科の教育・観光など「道具として使っただけ」の論文。anomaly 39・hollow 19・通過 0。11-03 の注記 (5) で「2 回目が出たら起票」とした。
 - 観測 2（11-04 EX将棋）: シード 20 件中 19 件が Topic「Artificial Intelligence in Games」で主題どおり。交差候補の通った bridge の上位は AlphaGo（被引用 15,843・候補 15 件）・AlphaGo Zero（9,227・14 件）・AlphaZero（3,607・12 件）・ResNet（237,350・11 件）。候補は AI の経営効果・医療画像・エアロゾル観測・タンパク質構造予測。採点 60 件 → anomaly 52・hollow 6・通過 0。診断の最頻 bridge 25% の行と bridge 一覧で原因は読めた。
@@ -1191,6 +1191,35 @@ F-41-I の計器で「核の語はプールに入っていない」と確定し�
   - **判断: 重なりの印は入れない**。どの閾値でも、名指す候補の 8 割以上が正しいレコードになる（0.14 以下で 2〜3/14）。題の言語と抄録の言語の食い違いも、W4295755136 は両方英語なので拾えない。取り違えは 593 件中 2 件（約 0.3%）で、どちらも出力には入っていない（呼び手の採点で落ちた）。3 回目が出力に入るまでは記録だけにする。
 
 ## 対処済み
+
+### F-85-F. bybridge — **opt-in `defer_fields`: 呼び手が名指した OpenAlex の Field を、2-hop の問い合わせからホーム Field と同じく外す。他の Field で 60 枠が埋まらないときだけ、外さない走査で最後に補う（後回し・捨てない）** — **対処済み 2026-12-04（opt-in・既定は空＝従来どおり）**
+
+- 発端: F-85 系「主題の古典 bridge → 会計の開示研究・ML の株価予測」が seihai で 11-23・11-28・11-30・12-01・12-02・12-03・12-04 と続いた。12-01 の F-85-D-X は「次は枠の順ではなく別の側を測る」と残した。
+- 計測（API なし・新規 `scripts/f85b_signal_vs_score.py`。会話記録の bybridge の材料と、同じ会話の delegate_finalize の purpose_sim を id で結ぶ。F-85-D の検査と同じ結び方。anomaly＝0.20 未満）: 30 回・1,980 件。材料に載る信号ごとに anomaly を割った。
+
+  | 信号 | 分け方 | anomaly |
+  |---|---|---|
+  | **候補の Field** | **Business, Management and Accounting 505 件** | **98%（0.35 以上 2 件＝0.50 と 0.36）** |
+  | | Decision Sciences 544／Computer Science 196／Mathematics 258 | 67%／72%／47% |
+  | | 50 件以上の Field で次に悪いもの（Social Sciences 91・Medicine 51） | 86%・65% |
+  | 共有 bridge の本数 | 1 本 980 件／6 本以上 127 件 | 81%／46% |
+  | topic_seen | none 1,753／roster 69 | 78%／45% |
+  | bridge の大きさ（最小） | 500 未満 456／2 万以上 61 | 65%／93% |
+  | 候補の抄録 | なし 720／あり 1,260 | 77%／75% |
+
+  Business, Management and Accounting は Finance ホームの呼び出しのうち時刻の取れる 25 回すべてに出て（1 回 1〜46 件）、上位 10 件に 6〜9 件入った回が 9 回。ホームが Computer Science・Psychology の性能調査の 3 回でも 23 件すべて anomaly。**F-85-D が効かなかった理由もここで読める**: F-85-D は Social Sciences の領域ごと後ろへ回したので、Business（98%）と一緒に Decision Sciences（67%）も押し出し、代わりに入った領域外は 71% だった。
+- 変えたもの（**bybridge の 2-hop の問い合わせの除外**だけ。シード段・プール・走査順〔F-66・F-85-S〕・F-85-D の枠・順位・材料・finalize は不変）: `src/pipeline/collect.py` の `CollectConfig.defer_field_ids` と `_citation_query(extra_field_ids=…)`。bridge ごとの問い合わせと OR の補充の両方で、名指した Field を `primary_topic.field.id:!…` で外す（ページの取りこぼしで bridge ごとの 6 枠が減らないよう、手元でなく問い合わせで外す）。60 枠に届かなければ、外さない OR 走査を最後に 1 回回す。`src/mcp_server.py`: 引数 `defer_fields`（Field の名前か数字の id。**読めない名前はエラー**で、OpenAlex を 1 回も呼ばずに返る＝F-57 の黙った無視にしない）と、診断の 1 行「後回しにした Field (F-85-F・defer_fields)」（補充の有無と、交差候補のうちその Field の件数）。リクエストの回数は同じ。
+- 実測（実 OpenAlex・seihai の当日の呼び出しを同じ引数で再実行し、既定と `defer_fields:["Business, Management and Accounting"]` を同じキャッシュの上で並べた。`scripts/bybridge_replay_cache.py` に、キャッシュに無いページだけを取る `record_variants` を足した。比較は新規 `scripts/f85f_compare.py`。点数は seihai がその朝送った purpose_sim）:
+
+  | 呼び出し | 既定の Field 上位 | defer の Field 上位 | 外れた候補（seihai の点数） | 入れ替わりで入った候補 |
+  |---|---|---|---|---|
+  | 12-04 r05（BLL 1992・Bollinger） | Decision 39・Business 18 | Decision 54・他 6 | 18 件・**0.02〜0.03** | 18 件。ML の株価予測・ポートフォリオ選択が中心。平均回帰の 2 本（PAMR 2012・移動平均への回帰 OLMAR 2015）が境目、ほかは題からは anomaly の見込み |
+  | 12-03 r04（Glosten–Milgrom 1985・出来高の山） | Business 28・Decision 20 | Decision 35・CS 9・Social 5 | 28 件・**0.01〜0.11** | 28 件。**1 位 Detecting toxic flow（2026・情報を持つ注文の流れの検出）・3 位 Point forecasting of intraday volume（2018・日中出来高の ACV モデル）**＝主題に直接当たる。ほかに LOB と AMM の共存・日中の価格操作の検出。残りは ML 予測・行動ファイナンス・無関係（DAO・ホテル従業員） |
+
+  どちらの回も、補充の走査は要らなかった（他の Field だけで 60 枠が埋まった）。**外れた 46 件は seihai の採点で最高 0.11**。入れ替わった候補の評価は contra 側が題と抄録の末尾で読んだ目安で、**呼び手の採点ではない**。12-04 は収穫が変わらない見込み（F-85 の「ML の予測」側はそのまま残る）、12-03 は 2 本が主題に当たる。
+- 既定にしない理由: 根拠は Finance ホームの 1 つの Field で、どの Field を外すかはテーマの家族ごとに違う（Computer Science ホームでは Business は少数）。呼び手が名指す形にした。効いたかは seihai が渡し始めてから、`scripts/f85b_signal_vs_score.py` と `scripts/f85d_production_check.py` で既定の回と並べて数える（目安: 5 回以上で、anomaly が下がり 0.35 以上が減らないこと。0.35 以上が減ったら外す）。
+- **試して外れた処方ではないが限界として残す**: 外すと「ML の株価予測」（Decision Sciences の Stock Market Forecasting Methods）が枠を取る。F-85 の機序（主題の基礎文献の引用側は分野を問わない）そのものは残る。Decision Sciences は 67% で、外す根拠にはならない。
+- 検証: 新規 `tests/test_defer_fields.py` 7 件（既定は従来の順・問い合わせからの除外とホーム除外の併存・埋まらないときの補充・ホーム Field を渡しても二重にならない・名前と id の解決と読めない名前のエラー・診断の行・スキーマ）。783 → 790 pass。
 
 ### F-85-D-X. bybridge — **F-85-D（bridge ごとの枠をホーム領域の外の引用側から先に埋める）を、seihai の実運用の採点で数え直した。ON の回の anomaly は OFF の回より下がらず、11-16 の撤回条件に当たったので既定を戻した（opt-in に残す）** — **対処済み 2026-12-01（既定を OFF＝返した順へ。`home_domain_preference:true` で 11-16〜11-30 と同じ挙動）**
 
@@ -3959,3 +3988,5 @@ seihai 側の日次・週次ルーティンは、当日の失敗を上記の該�
 - **byserendipity（raw_only・facet 3・60 件全件提出・lean・budget 45,000＝41.2k 字）**: 火山の不穏 17・流行検知 22・生態系の臨界転換 21（home_converged なし）。anomaly 25・hollow 0・通過 10・出力 3・**接地検証失敗 0・relationship 漏れ 0**。分位ゲート 0.284。出力 3 本（Am Nat 2017・Sci Rep 2025・Ecology 2012）はいずれも主題（状態の転換の判別子）に直接当たった。成功回。
 - **bybridge（materials・lean・budget 45,000＝33.1k 字）**: 観測 (i) 最頻 bridge の上位 10 件占有率 **80%**（全体 25%・通行 31 本・候補あたり 2.50 本・共有 bridge 1 本だけ 26/60）。11/26 70%→本日 80%（r04 の 12/03 は 30%）。(ii) 最頻 bridge＝Brock–Lakonishok–LeBaron 1992（主題ドメインの古典・名簿由来の分野外ハブではない）。交差候補は Stock Market Forecasting Methods 35（ML の株価予測）と会計・経営 18＝**主題から外れた「古典 bridge → ML 予測・会計」の再現**。anomaly 53/60・通過 1・fallback 出力 1（Hamilton 1990・0.17・抄録欠損）。分位の母数 7 件。**収穫はシード側**（RIBAF 2022「通貨のテクニカル規則は時系列モメンタムで全部説明される」・LUT 2018 Bollinger 最適化）＝シードは出力に入らない（F-76）ので read_works で拾った。
 - **bynote 相当**: 3 距離とも当日の raw／read_works から実文献を引き当てた（RIBAF 2022／JAMIA 2011／Ecology 2012）。
+
+> **contra 側注記（2026-12-04 失敗対処デー・12-02 r03／12-03 r04／12-04 r05 の 3 回分）**: 新しい様式は無い、と読む。再現として記録する: (1) bybridge の F-85 系「主題の古典 bridge（Fama 1970・Glosten–Milgrom 1985・BLL 1992）→ 会計・経営／ML の株価予測」が 3 回とも出た（12-03 は「シードは主題そのもの・交差候補は anomaly 55・出力 0」）。今回これを扱い、呼び手の採点 1,980 件で Business, Management and Accounting が anomaly 98% と分かったので opt-in `defer_fields` を足した＝「対処済み」節 F-85-F。12-03・12-04 の呼び出しの再実行では、外れた 46 件の seihai の点数は最高 0.11、12-03 は入れ替わりで主題に当たる 2 本（Detecting toxic flow・日中出来高の ACV 予測）が上位に入った。12-04 の「ML の株価予測」の側は残る。(2) 12-04 の最頻 bridge の上位 10 件占有率 80%（共有 bridge 1 本だけの候補 26/60）は F-25 の型（複数 bridge を引く候補に 1 本 2 件の枠が効かない）の再現。(3) byrepo の F-14／F-20 型の収穫ゼロ（12-02・12-04。12-03 は S-62 どおり不実施）。新しい処方は置かない。(4) delegate_finalize の F-15（12-03 byserendipity は分位 0.482 が母数 8 で決まり、固定フロア 0.2 なら 8 件通過）。2026-09-27 の F-15-U の決定どおりコードは変えない。(5) 12-04 の収穫がシード側にあった件は F-76（F-76-R の診断の行で読めた＝計器どおり）。(6) 12-03 の接地検証失敗 1 件は呼び手が別ツールの why_problem の文を送ったもの＝検証器は正しく棄却した。

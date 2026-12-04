@@ -505,6 +505,49 @@ def _home_domain_line(cands, stats: Dict[str, Any]) -> str:
             "opt-in（home_domain_preference:true）。既定は返した順。")
 
 
+def _defer_field_ids(raw: Any) -> List[str]:
+    """F-85-F: OpenAlex Field names (or numeric ids) -> ids. An unknown name is an error, not a
+    silent no-op (F-57): the caller asked for a Field to be deferred and would read the result as
+    if it had been."""
+    from src.pipeline.query import OPENALEX_FIELDS
+    if raw in (None, "", []):
+        return []
+    items = [raw] if isinstance(raw, str) else list(raw)
+    by_name = {name.lower(): fid for fid, name in OPENALEX_FIELDS.items()}
+    ids: List[str] = []
+    unknown: List[str] = []
+    for it in items:
+        key = str(it).strip()
+        tail = key.rsplit("/", 1)[-1]
+        fid = tail if tail in OPENALEX_FIELDS else by_name.get(key.lower())
+        if fid is None:
+            unknown.append(key)
+        elif fid not in ids:
+            ids.append(fid)
+    if unknown:
+        raise ValueError(
+            "defer_fields に OpenAlex の Field 名として読めないものがあります: " + ", ".join(unknown)
+            + "。26 の Field 名を正確に（例: Business, Management and Accounting）か、"
+            "Field の数字の id で渡してください。")
+    return ids
+
+
+def _defer_fields_line(cands, stats: Dict[str, Any]) -> str:
+    """F-85-F: what the caller-deferred Fields did to this run's 60 slots."""
+    from src.pipeline.query import OPENALEX_FIELDS
+    ids = stats.get("defer_field_ids") or []
+    if not ids:
+        return ""
+    names = "・".join(OPENALEX_FIELDS.get(f, f) for f in ids)
+    inside = sum(1 for w in cands
+                 if str((getattr(w, "source_meta", None) or {}).get("primary_topic_field_id")) in ids)
+    back = stats.get("defer_backfilled", 0)
+    tail = (f"他の Field で埋まらなかった {back} 件だけ、最後にこれらを除外しない走査で補った"
+            if back else "他の Field だけで枠が埋まった（補充の走査はしていない）")
+    return (f"- 後回しにした Field (F-85-F・defer_fields): {names}。2-hop の問い合わせからホーム Field と同じく除外し、"
+            f"{tail}。交差候補 {len(cands)} 件のうちこれらの Field {inside} 件。")
+
+
 def _bybridge_materials_max_chars_prop() -> Dict[str, Any]:
     prop = _materials_max_chars_prop()
     prop["description"] = (
@@ -974,6 +1017,15 @@ class StdinMcpServer:
                             "pages: in pool order 54/60 candidates came through 7 vision benchmark/CLIP bridges; "
                             "in small_first order the slots went to mode-connectivity / permutation-symmetry / "
                             "merging bridges first. Not measured on seihai themes.")},
+                        "defer_fields": {"type": "array", "items": {"type": "string"}, "default": [], "description": (
+                            "F-85-F (opt-in, 2026-12-04): OpenAlex Field names (exact, e.g. 'Business, Management and "
+                            "Accounting') or numeric Field ids whose citers you do not want as cross-candidates. The "
+                            "2-hop queries exclude them like the home Field, so each bridge's share is filled by "
+                            "other citers; only when the 60 slots cannot be filled otherwise does one last scan "
+                            "without this exclusion fill the rest (deferred, not dropped). Measured on seihai's own "
+                            "scores (30 bybridge runs, 1,980 candidates): Business, Management and Accounting 505 "
+                            "candidates, anomaly 98%, 2 of 505 at purpose_sim >= 0.35. An unknown name is an error. "
+                            "[] (default) = off.")},
                         "materials_abstract_part": _materials_abstract_part_prop(),
                         "seed_language": {"type": ["string", "null"], "description": "Language gate for seeds (ISO code). Seeds in other languages are dropped (records without a language code are kept). Default 'en' — the citation graph the 2-hop scan needs is overwhelmingly English; a Japanese-language theme once filled all 20 seed slots with Japanese institutional-repository records (F-12 run 1/3). Set null to disable.", "default": "en"},
                         "lexical_bridges_last": {"type": "boolean", "description": "When the semantic seed leg ran, scan the bridges cited ONLY by lexical-leg seeds after the others, so the 60 cross-candidate slots go first to bridges a semantic-leg seed also reaches; the lexical-only bridges fill what is left (F-66: on 15 seihai runs the caller rated purpose_sim >= 0.5 on 2 of 166 lexical-only candidates). Set false for the old pool order.", "default": True},
@@ -1621,6 +1673,8 @@ class StdinMcpServer:
         # F-02 (docs/field_observations_seihai.md): counts alone cannot separate a seed-search
         # failure from giant-hub absorption, so the seeds and bridges are shown by default.
         diagnostics = bool(args.get("diagnostics", True))
+        # F-85-F: validate before any OpenAlex call, so a misspelt Field costs nothing.
+        defer_ids = _defer_field_ids(args.get("defer_fields"))
 
         _log("Bybridge: collecting near-field seed papers...")
         # F-12 (field_observations_seihai.md, 2026-08-22): a seed with no referenced_works
@@ -1795,7 +1849,8 @@ class StdinMcpServer:
         domain_stats: Dict[str, Any] = {}
         cands = collect_citation_candidates(
             seeds, CollectConfig(home_topic_exclusion=home_topic_exclusion,
-                                 home_domain_preference=bool(args.get("home_domain_preference", False))),
+                                 home_domain_preference=bool(args.get("home_domain_preference", False)),
+                                 defer_field_ids=tuple(defer_ids)),
             max_count=60, used_ids=used_ids, bridges=bridge_pool, stats=domain_stats,
         )
         # C(ii): theme relevance leads the ranking, citations demoted to a tie-breaker;
@@ -1814,6 +1869,9 @@ class StdinMcpServer:
                 diag_line += "\n" + size_line
         if diagnostics and cands:
             diag_line += "\n" + _home_domain_line(cands, domain_stats)
+            defer_line = _defer_fields_line(cands, domain_stats)
+            if defer_line:
+                diag_line += "\n" + defer_line
         if diagnostics and small_first_line:
             diag_line += "\n" + small_first_line
         # F-46: which seed leg each pooled bridge (and so each candidate) came through. Needs

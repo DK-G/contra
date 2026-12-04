@@ -4,6 +4,18 @@ contra の重要な設計判断を記録する。新しいエントリを先頭�
 
 ---
 
+## 2026-12-04 — bybridge に opt-in `defer_fields` を足す。既定は変えず、どの Field を外すかは呼び手が決める（F-85-F）
+
+**決定**: bybridge の引数 `defer_fields`（OpenAlex の Field の名前か数字の id）を足す。名指した Field は 2-hop の問い合わせからホーム Field と同じく外し、60 枠が埋まらないときだけ外さない走査で最後に補う。既定は空（従来どおり）。読めない名前はエラーで、OpenAlex を呼ぶ前に返す。
+
+**根拠**: 会話記録の bybridge の材料と seihai の採点 1,980 件（30 回）を、材料に載る信号ごとに割った（`scripts/f85b_signal_vs_score.py`）。候補の Field が最も強く分け、Business, Management and Accounting は 505 件で anomaly 98%（0.35 以上 2 件）。F-85-D は領域ごと後ろへ回したため Decision Sciences（67%）も押し出していた。12-03・12-04 の seihai の呼び出しの再実行で、外れた 46 件の seihai の点数は最高 0.11。12-03 は主題に当たる 2 本が上位に入り、12-04 は ML の株価予測が残った。
+
+**却下**: 既定で外す（根拠は Finance ホームの 1 Field。CS ホームでは少数で、外す Field はテーマ族ごとに違う）。手元で外す（ページの中で外すと bridge ごとの 6 枠が減り、OR の補充が大きいハブに寄る＝F-23/24 の逆戻り）。Decision Sciences も外す（67%・0.35 以上 10%）。
+
+**可逆性**: 引数を渡さなければ従来と同じ。seihai が渡すかは seihai 側の手順の変更＝人間の判断。
+
+---
+
 ## 2026-12-01 — F-85-D は既定から外す（opt-in に残す）。実運用の採点で anomaly が下がらなかった
 
 **決定**: bybridge の `home_domain_preference` の既定を `False`（bridge ごとの枠は OpenAlex の返した順）に戻す。`true` を渡せば 11-16〜11-30 と同じ挙動。

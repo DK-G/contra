@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from src.core.models import ThemeInput, Work
 from src.openalex.client import OpenAlexClient, OpenAlexConfig, OpenAlexError, refused_for_length
@@ -67,6 +67,15 @@ class CollectConfig:
     # 13 OFF runs: anomaly 78% vs 74% (lane-matched +6.3 pt, 4 of 6 lanes worse), which meets the
     # 11-16 revert condition. True stays available as an opt-in.
     home_domain_preference: bool = False
+    # F-85-F (2026-12-04): OpenAlex Field ids the CALLER names as the theory's users rather than
+    # its relatives. The 2-hop queries exclude them (like the home Field), so each bridge's share
+    # is filled by other citers; only if the 60 slots cannot be filled that way does a last
+    # backfill scan without this exclusion run. Measured on seihai's scores (30 bybridge runs,
+    # 1,980 candidates): Business, Management and Accounting 505 candidates, anomaly 98%,
+    # purpose_sim >= 0.35 2 of 505 -- the next-worst Field with 50+ candidates is 86%. Empty =
+    # off (default). Differs from F-85-D (reverted 12-01), which deferred the whole home Domain
+    # (Decision Sciences 67%, Mathematics 47% under the same Domain went back with Business).
+    defer_field_ids: Tuple[str, ...] = ()
     # F-52 (2026-10-11): in the semantic Track B collection, a record whose abstract opens with
     # the same text as one already kept is the same paper under another OpenAlex id (a
     # repository copy titled "SUMMARY" or "….pdf", no DOI or a deposit DOI), which the
@@ -937,8 +946,11 @@ def _citation_query(
     home_field_ids: List[str],
     max_refs: int,
     home_topic_ids: Optional[List[str]] = None,
+    extra_field_ids: Sequence[str] = (),
 ) -> StructuredQuery:
     """The 2-hop candidate query for one bridge (or the whole pool), with home-domain exclusion.
+
+    ``extra_field_ids`` (F-85-F): Fields the caller deferred, excluded alongside the home Field.
 
     Home-domain exclusion (Phase 2): prefer the seeds' dominant primary_topic Field — OpenAlex's
     active taxonomy and *less* aggressive than L0 concepts (it only drops papers whose PRIMARY
@@ -947,7 +959,7 @@ def _citation_query(
     """
     return StructuredQuery(
         cites=list(bridges),
-        exclude_field_ids=home_field_ids,
+        exclude_field_ids=list(home_field_ids) + [f for f in extra_field_ids if f not in home_field_ids],
         exclude_concept_ids=[] if home_field_ids else _seed_l0_concept_ids(seeds),
         exclude_topic_ids=list(home_topic_ids or []),
         work_type="article",
@@ -1024,6 +1036,10 @@ def collect_citation_candidates(
                     if cfg.home_domain_preference else set())
     if stats is not None:
         stats.update(home_domains=sorted(home_domains), deferred=0)
+    # F-85-F: caller-deferred Fields are excluded from every scan below except the last backfill.
+    defer_ids = [f for f in cfg.defer_field_ids if f not in home_field_ids]
+    if stats is not None:
+        stats.update(defer_field_ids=list(defer_ids), defer_backfilled=0)
 
     def absorb_preferring(payload: Dict[str, Any], limit: int) -> int:
         """F-85-D: like absorb, but citers outside the home Domain take the share first."""
@@ -1057,7 +1073,8 @@ def collect_citation_candidates(
         for bridge in bridges:
             if len(out) >= max_count:
                 break
-            sq = _citation_query([bridge], seeds, home_field_ids, max_refs, home_topic_ids)
+            sq = _citation_query([bridge], seeds, home_field_ids, max_refs, home_topic_ids,
+                                 extra_field_ids=defer_ids)
             try:
                 payload = collector.client.get(sq.to_params(per_page=per_page, page=1))
             except OpenAlexError:
@@ -1069,6 +1086,18 @@ def collect_citation_candidates(
 
     # Legacy OR scan — the backfill. It is also the whole scan when the fair share is disabled.
     if len(out) < max_count:
+        sq = _citation_query(bridges, seeds, home_field_ids, max_refs, home_topic_ids,
+                             extra_field_ids=defer_ids)
+        for page in range(1, cfg.max_pages + 1):
+            payload = collector.client.get(sq.to_params(per_page=cfg.per_page, page=page))
+            if absorb(payload, max_count) == 0:
+                break
+            if len(out) >= max_count:
+                break
+
+    # F-85-F: deferred, not dropped -- the deferred Fields fill only what the others could not.
+    if defer_ids and len(out) < max_count:
+        before = len(out)
         sq = _citation_query(bridges, seeds, home_field_ids, max_refs, home_topic_ids)
         for page in range(1, cfg.max_pages + 1):
             payload = collector.client.get(sq.to_params(per_page=cfg.per_page, page=page))
@@ -1076,6 +1105,8 @@ def collect_citation_candidates(
                 break
             if len(out) >= max_count:
                 break
+        if stats is not None:
+            stats["defer_backfilled"] = len(out) - before
 
     # Stamp co-citation strength + cross-community betweenness (Phase 2) so every consumer
     # ranks bridge candidates off one signal (src/pipeline/bridges.py). Zero extra API cost.
