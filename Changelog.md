@@ -19,6 +19,19 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-12-06（CL-0189） byrepo に返したリポジトリの記録を足す（既出の 1 行・opt-in `exclude_seen_repos`）（F-96）
+
+### 概要
+* 契機: 性能調査 12-05 YouTube「11-07 と同じリポジトリ 3 件」と、seihai の byrepo で purged-cross-validation が 09-30〜12-05 に 9 回以上。会話記録の byrepo 133 回では返り値 586 枠のうち 193 枠（33%）が再出。
+* 新規 `src/pipeline/repo_seen.py`: テーマを問わない 1 ファイル `data/byrepo_seen.json`（gitignore）に返したアンカーの回数・初回・前回を記録。
+* `src/mcp_server.py::_execute_byrepo`: 上位を切る所で記録を読み・書き、「既出のリポジトリ（F-96）」の 1 行をプール内訳の下に出す。引数 `exclude_seen_repos`（opt-in・既出を初出の後ろへ回し、足りなければ補う）と `no_history`。既定の順位は不変。
+* `scripts/byrepo_seen_backfill.py`: 会話記録の `- リンク:` の行から記録を埋める（1 回実行・121 回分・378 件）。
+* 実測（seihai 12-05 週次の呼び出しを同じ引数で実 GitHub に 1 回）: 既定は「6 件のうち 5 件は前にも返した」（10 回目・11 回目を含む）。opt-in は 6 件とも初出・関連度 0.47〜1.0 → 0.23〜0.73。
+* `tests/test_byrepo_seen_log.py`（6 件）・`tests/conftest.py`（記録先を一時ファイルへ）。796 pass。
+* 記録のみ（コード不変）: F-93 の処方に反する 2 回目のデータ（seihai 12-05 週次の唯一の当たりが F-93-I の行のシード由来）。
+
+---
+
 ## 2026-12-04（CL-0188） bybridge に opt-in `defer_fields`（呼び手が名指した Field を 2-hop から外す）を足す（F-85-F）
 
 ### 概要

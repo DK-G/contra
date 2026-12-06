@@ -83,6 +83,7 @@ from src.pipeline.query import (
 )
 from src.pipeline.concept_distance import build_theme_profile
 from src.pipeline.history import compute_theme_hash, load_history, save_history
+from src.pipeline import repo_seen as _repo_seen
 from src.pipeline.delegate import (
     assemble_keyless_bridge_document,
     assemble_keyless_track_a_document,
@@ -960,6 +961,8 @@ class StdinMcpServer:
                         "track_a_pool_size": {"type": "integer", "description": "Candidate pool size per source (search per_page/limit + pre-score cap), independent of track_a_count. Omit/0 to auto-derive as track_a_count*2 (old linked behaviour). Set explicitly to widen/narrow the search net without changing how many final anchors are returned (larger values cost more GitHub/HF/Kaggle API calls per source)."},
                         "sources": {"type": "array", "items": {"type": "string", "enum": ["github", "huggingface", "kaggle"]}, "description": "Practical-anchor sources to search: 'github' (repositories), 'huggingface' (Hub models + datasets), and/or 'kaggle' (datasets + notebooks; needs KAGGLE_API_TOKEN or KAGGLE_USERNAME/KAGGLE_KEY, silently skipped when unset). Anchors from all sources merge and rank by reliability score.", "default": ["github", "huggingface", "kaggle"]},
                         "structured": {"type": "boolean", "description": "Key-free (no LLM): rank by the deterministic reliability score and emit the structured 4-part Track A document. byrepo selection is already deterministic; the agent can refine the prose afterward.", "default": False},
+                        "exclude_seen_repos": {"type": "boolean", "description": "Opt-in (F-96): move repositories that an earlier byrepo call (any theme) already returned behind the ones never returned, so the top track_a_count shows new anchors; already-returned ones are used only when the rest cannot fill the count. Default false: the ranking is unchanged and one line names which returned anchors were returned before (how many times, first and last date)."},
+                        "no_history": {"type": "boolean", "description": "Do not read or write byrepo's record of returned repositories (F-96); the seen line and exclude_seen_repos are then off."},
                         "keyword_fair_share": {"type": "boolean", "description": "GitHub only, opt-in (F-41-R): besides the OR query, search on its own each include keyword the OR query crowds out (rarer than an equal share of the OR query's matches) and seat the pool by equal keyword shares. Brings repositories for the rare keywords into the pool; measured 2026-10-02, the current ranking still kept them out of the returned top 4, so raise track_a_count when using it. Costs one extra GitHub search per keyword.", "default": False}
                     },
                     "required": list(_THEME_REQUIRED)
@@ -1536,7 +1539,25 @@ class StdinMcpServer:
         # Select & rank: reliability x relevance multiplier (F-03 — relevance must
         # actually move the ranking, not just appear as a label).
         pooled = len(works)
-        works = sorted(works, key=anchor_rank_key, reverse=True)[:target_count]
+        ranked = sorted(works, key=anchor_rank_key, reverse=True)
+        # F-96: byrepo kept returning the same repositories across calls (seihai 09-30..12-05,
+        # survey 12-05). Global log of every returned anchor: a line by default, opt-in exclusion.
+        use_seen = not args.get("no_history")
+        seen_before = _repo_seen.load_seen() if use_seen else {}
+        opt_in = bool(args.get("exclude_seen_repos")) and use_seen
+        if opt_in:
+            works, seen_excluded, seen_backfilled = _repo_seen.pick_excluding_seen(
+                ranked, seen_before, target_count)
+        else:
+            works, seen_excluded, seen_backfilled = ranked[:target_count], [], 0
+        seen_note = ""
+        if use_seen:
+            seen_note = _repo_seen.render_seen_line(works, seen_before, excluded=seen_excluded,
+                                                    backfilled=seen_backfilled, opt_in=opt_in)
+            try:
+                _repo_seen.record_returned([getattr(w, "id", "") for w in works])
+            except OSError as exc:  # the log must never break the search
+                seen_note += f"（F-96 の記録に失敗: {exc}）" + chr(10) + chr(10)
 
         # F-12 side-note (seihai, 2026-08-22): when even the BEST anchor's self-reported
         # relevance is weak, say so up front instead of presenting the ranking as a match —
@@ -1564,7 +1585,7 @@ class StdinMcpServer:
                 f"取得 {pooled} 件 → Reliability × theme 関連度（anchor_rank_key・決定論・LLM なし）の"
                 f"順で上位 {len(works)} 件（track_a_count {target_count}）"
             )
-            return _external_data_result(low_rel_warning + pool_note + render_markdown(doc))
+            return _external_data_result(low_rel_warning + pool_note + seen_note + render_markdown(doc))
 
         # Convert to entries / fill text
         from src.pipeline.classify import classify_track_a
@@ -1600,7 +1621,7 @@ class StdinMcpServer:
             lines.append(f"4) 注意点: {entry.caution}")
             lines.append("")
 
-        return _external_data_result(low_rel_warning + pool_note + "\n".join(lines))
+        return _external_data_result(low_rel_warning + pool_note + seen_note + "\n".join(lines))
 
     def _execute_bynote(self, args: Dict[str, Any]) -> Dict[str, Any]:
         note = args.get("note_content")

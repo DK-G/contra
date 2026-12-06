@@ -1174,11 +1174,12 @@ F-41-I の計器で「核の語はプールに入っていない」と確定し�
 
 ### F-92. byserendipity(raw_only) — **ホームの近くをわざと狙った facet が home_converged で丸ごと棄却され、ホーム Field の外の主題どおりのレコードも一緒に捨てられる。結果はその件数を言わない**（llm-evolve 2026-11-20 の型 1・`D:\dev\agents\reports\contra-survey\failures.md` 11-20 の行に採番・2026-11-21 起票） → **同日対処＝「対処済み」節 F-92-K（opt-in。既定は棄却のまま、捨てた件数は既定で名指す）**
 
-### F-93. bybridge — **テーマ本文の語が別分野の同じ語に当たり、semantic レッグが分野外のシードを名簿に入れる。F-13-L は語彙側を semantic 側に照らす向きだけなので 100% と出て、F-66 はそのシードの bridge を前へ回す**（seihai 2026-11-21 週次指針の bybridge 行「語彙衝突が semantic レッグ経由で起きた新しい形」に採番・2026-11-22 起票） → **計器は同日対処＝「対処済み」節 F-93-I（診断の 1 行のみ）。処方（そのシードだけの bridge を F-66 で前に回さない）は未実装・次の候補**
+### F-93. bybridge — **テーマ本文の語が別分野の同じ語に当たり、semantic レッグが分野外のシードを名簿に入れる。F-13-L は語彙側を semantic 側に照らす向きだけなので 100% と出て、F-66 はそのシードの bridge を前へ回す**（seihai 2026-11-21 週次指針の bybridge 行「語彙衝突が semantic レッグ経由で起きた新しい形」に採番・2026-11-22 起票） → **計器は同日対処＝「対処済み」節 F-93-I（診断の 1 行のみ）。処方（そのシードだけの bridge を F-66 で前に回さない）は未実装・次の候補** → **2026-12-06: 12-05 週次で唯一の当たりがこの行のシード由来だった（2 回目の反例）。行だけを条件にした処方は入れない＝下記**
 
 - 観測（seihai 11-21）: 本文に "incumbent" が 4 回。semantic レッグが米国下院の現職優位の論文（Ine-cient Policies and Incumbency Advantage・Quality-Based Explanations of Incumbency Effects ほか）を名簿に入れ、通行上位 bridge 5 本のうち 4 本が選挙の現職優位文献、交差候補 60 件のうち約 25 件が選挙・回帰不連続。F-13-L は 13/13＝100%。
 - 先例: F-46 のコメントに 10 月の winner's curse の再生（"seated" で semantic 側が投票理論へ）がある。そのときは F-13-L が低く F-46 の警告が出た。今回は語彙側が semantic 側の Topic に収まっていたので、どの行も警告しなかった。
 - 機序: F-13-L は「語彙由来のシードの Topic が semantic の取得に含まれるか」だけを数える。semantic 側にしか無い Topic は数えない。F-66（語彙側だけの bridge を後ろへ）は、semantic 由来のシードが引用する bridge を一律に前へ回すので、外れた semantic シードの bridge が先に枠を取る。
+- **処方に反するデータ（2 回目・2026-12-06 記録・コードは変えていない）**: seihai 12-05 週次では、交差候補 60 件のうち主題に当たったのは **F-93-I の行に出た semantic レッグだけのシード**（教育測定の rater drift・「Evaluating Ranking Strategies in Assessing Change When the Measures Differ Across Time」）由来の 1 本だけ（OSCE の評定者ドリフト 2009・0.33・fallback で出力）。11-21 の主題寄りの 4 本に続き、「行に出るシードだけの bridge を前へ回さない」は外れたシードと一緒に唯一の当たりも後ろへ回す。行に出るシードは外れと当たりが混ざる（11-21 は 6 件中 2 件が外れ・12-05 は当たり）ので、**この行だけを条件にした処方は入れない**。次に試すなら、外れの判定に別の信号（シードの Field がホーム Field と違う、など）を足してから再生で測る。
 
 ### F-94. byserendipity(raw_only)／read_works — **題と抄録が別の論文のレコード（上流の取り違え）が、そのまま候補に入る。結果はそれを言わない**（性能調査 2026-11-21 YouTube の W4295755136 に採番・2026-11-24 起票・**実装していない。記録のみ**）
 
@@ -1190,7 +1191,28 @@ F-41-I の計器で「核の語はプールに入っていない」と確定し�
   - **0.14 以下の 14 件を目で読むと、確かな取り違えは 2 件（W4295755136＝0.14・W3125810937＝0.00）、判断できないもの 1 件（W40837095「Improving the use of clinical databases」に紙の日誌の遵守の本文）**。残る 11 件は正しいレコード: 題が別言語（独 2・仏 1）、抄録が題の語を言い換える短い題（W3123265401 Illusion of Sparsity・特許の W4307613371 ほか）、F-53 型の壊れ方（著作権の定型文 W7095452291・図の説明 W2122090755）。
   - **判断: 重なりの印は入れない**。どの閾値でも、名指す候補の 8 割以上が正しいレコードになる（0.14 以下で 2〜3/14）。題の言語と抄録の言語の食い違いも、W4295755136 は両方英語なので拾えない。取り違えは 593 件中 2 件（約 0.3%）で、どちらも出力には入っていない（呼び手の採点で落ちた）。3 回目が出力に入るまでは記録だけにする。
 
+### F-96. byrepo — **呼び出しをまたいで同じリポジトリを返し続ける。結果はそれを言わない**（性能調査 2026-12-05 YouTube「11-07 と同じリポジトリ 3 件を返した＝回をまたぐ重複よけが無い」と、seihai の byrepo 行で `eslazarev/purged-cross-validation` が 09-30〜12-05 に 9 回以上出ていることに採番・2026-12-06 起票） → **計器と opt-in は同日対処＝「対処済み」節 F-96-I。既定の順位は変えていない**
+
+- 機序: byserendipity・bybridge には回をまたぐ履歴（theme_overview の hash・F-74 の `history_key`）があるが、byrepo は履歴を読みも書きもしていなかった。seihai も性能調査も毎回 theme_overview を書き直すので、テーマ単位の履歴があっても当たらない。
+- 量（会話記録の走査・API なし）: byrepo の呼び出し 133 回の返り値 586 枠のうち **193 枠（33%）が前の回にも返したリポジトリ**、1 枠以上の再出は 133 回中 80 回。多い順に atilaahmettaner/tradingview-mcp 13・eslazarev/purged-cross-validation 12・stefan-jansen/machine-learning-for-trading 12・coding-kitties/investing-algorithm-framework 10・finlab-python/finlab_crypto 9（GitHub の URL を結果の全文から拾った概数。`- リンク:` の行だけに絞った backfill では 121 回・530 枠・再出 152 枠）。
+
 ## 対処済み
+
+### F-96-I. byrepo — **全呼び出しの返り値の記録（`data/byrepo_seen.json`）を持ち、返したアンカーのうち前にも返したものを回数・初回・前回つきで 1 行で名指す。opt-in `exclude_seen_repos` で既出を後ろへ回す** — **対処済み 2026-12-06（既定の順位は不変・行が 1 本増えるだけ）**
+
+- 変えたもの（**byrepo の上位を切る段**だけ。取得・関連度・Reliability・プール内訳・構造化の文書は不変）: 新規 `src/pipeline/repo_seen.py`（`repo_key`・`load_seen`・`record_returned`・`pick_excluding_seen`・`render_seen_line`）。`src/mcp_server.py::_execute_byrepo` で、順位で並べた後・上位を切る所で記録を読み、返した分を記録し、プール内訳の下に 1 行。引数 `exclude_seen_repos`（opt-in）と `no_history`（記録を読みも書きもしない）。記録はテーマを問わない 1 ファイル（呼び手が theme_overview を書き直しても効くように）。`.gitignore` に追加。
+- opt-in の中身: 既出を外すのではなく初出の後ろへ回す。初出だけで track_a_count に足りなければ既出から補い、その件数を言う（件数は減らさない）。順位は元の順のまま。
+- 既存の記録の取り込み: `scripts/byrepo_seen_backfill.py`（会話記録の byrepo の `- リンク:` の行を時刻順に再生・API なし・記録が空のときだけ書く）を 1 回実行し、121 回分・378 リポジトリを入れた（時刻の無い写し 15 回は除外）。入れないと、翌日の seihai に 10 回目の purged-cross-validation を「初めて」と言ってしまう。
+- 実測（seihai 2026-12-05 週次の byrepo＝12-04 22:18 UTC の呼び出しを同じ引数で実 GitHub に 1 回。記録は写しを使い、本物は汚していない。既定と opt-in は同じプール 20 件に掛けた）:
+
+  | | 返した 6 件 | theme 関連度 | F-96 の行 |
+  |---|---|---|---|
+  | before（F-96 なし） | purged-cross-validation・machine-learning-for-trading・skill-backtest-overfit ほか | 0.47〜1.0 | なし（再出は読めない） |
+  | after・既定 | 同じ（順位不変） | 同じ | **6 件のうち 5 件は前にも返した**（machine-learning-for-trading 11 回目・purged-cross-validation 10 回目・skill-backtest-overfit 3 回目 ほか） |
+  | after・`exclude_seen_repos` | 6 件すべて初出（mit-trader-skill・ai-quant-researcher・EA_SCALPER_XAUUSD・everything-claude-trading・awesome-quant・vibe-investing） | **0.23〜0.73** | 上位から外した 6 件を名指す |
+
+  opt-in は新しい顔ぶれと引き換えに関連度を下げる（この回は初出の中に主題の実装は無い）。だから既定にしない。seihai の byrepo の収穫ゼロ（F-14／F-20 系）は「主題の実装が GitHub に無い」側が主因で、この opt-in で収穫が出る見込みは薄い。効くのは、同じ問いを何度も投げて「前回と同じ」を読み飛ばしたい呼び手（性能調査の YouTube 型）。
+- 検証: 新規 `tests/test_byrepo_seen_log.py` 6 件（初回は「初めて」と言い記録する・2 回目は回数と日付つきで名指し順位は不変・opt-in の入れ替え・足りないときの補充と順位・`no_history`）。`tests/conftest.py` で全テストの記録先を一時ファイルへ（既存の byrepo のテストが本物の記録に書かないように）。796 pass。
 
 ### F-85-F. bybridge — **opt-in `defer_fields`: 呼び手が名指した OpenAlex の Field を、2-hop の問い合わせからホーム Field と同じく外す。他の Field で 60 枠が埋まらないときだけ、外さない走査で最後に補う（後回し・捨てない）** — **対処済み 2026-12-04（opt-in・既定は空＝従来どおり）**
 
@@ -3997,3 +4019,5 @@ seihai 側の日次・週次ルーティンは、当日の失敗を上記の該�
 - **byserendipity（raw_only・facet 3・60 件全件提出）**: Near＝アルゴリズムの予算合わせ比較 9・Far＝生態の希薄化（rarefaction）25・Very Far＝臨床検査の試薬ロット変更 26。anomaly 2・hollow 0・通過 17・**出力 3**（試薬ロットで分けて測定不確かさを出す 2022・0.47／commutability 2011・0.41／coverage-based rarefaction 2012・0.39）。接地失敗 0・relationship 漏れ 0。**Near で最も主題に合った 1 本（Budget-Matched HPO 2026・purpose 0.66）は距離 0.38 で分位 0.332 に落ちた**＝仕様どおり（Near は距離で律速）。分位ゲートを通過して count で切れた候補 10 件（RCV・ロットのドリフト検出ほか）。
 - **bybridge（materials・lean・budget 45,000・約 47,474 字で 2,474 字超過＝情報・インラインで届いた）**: 観測 (i) 最頻 bridge の上位 10 件占有率 **50%**（全体 18%）・通行 bridge 23 本・共有 bridge 1 本だけの候補 43/60。(ii) 最頻 bridge＝Bailey ほか「Pseudo-Mathematics and Financial Charlatanism」（被引用 365）＝**主題ドメインの文献**。交差候補は BH の FDR bridge 経由でゲノミクスの道具（DESeq2・limma・PLINK）、Sharpe Ratio／Mutual Fund Performance 経由で CSR・会計へ流れた＝**F-85 系の再現**。anomaly 52/60・通過 2・fallback 出力 1（OSCE の評定者ドリフト 2009・0.33）。**新しい観測**: 主題に当たった候補は semantic レッグだけのシード（教育測定の rater drift・「Evaluating Ranking Strategies in Assessing Change When the Measures Differ Across Time」）由来の 1 本だけ（F-93 の行で読めた）。OpenAlex 日次予算の残りが $0.0194 と表示された（土曜の 3 呼び出し後）。
 - **bynote 相当**: 3 距離とも当日の byserendipity raw から実文献を引き当てた（Near＝Budget-Matched HPO 2026・Far＝coverage-based rarefaction 2012・Very Far＝ロット別の測定不確かさ 2022）。
+
+> **contra 側注記（2026-12-06 失敗対処デー・12-05 週次の分）**: (1) byrepo の上位（purged-cross-validation・ml4t/diagnostic・skill-backtest-overfit）は前の回と同じ顔ぶれ＝**F-96** として採番し、計器と opt-in `exclude_seen_repos` を足した（「対処済み」節 F-96-I。同じ引数の再実行で既定は「6 件のうち 5 件は前にも返した」、opt-in は 6 件とも初出だが関連度 0.23〜0.73 に下がる）。(2) bybridge の「主題に当たったのは semantic レッグだけのシード由来の 1 本だけ」は、**F-93 の次の候補（F-93-I の行に出るシードだけの bridge を F-66 で前に回さない）に反する 2 回目のデータ**として F-93 に記録した（11-21 の主題寄りの 4 本に続き、外れた側と一緒に当たりも後ろへ回る）。コードは変えていない。(3) F-85 系（Sharpe・FDR の古典 bridge → 会計・ゲノミクスの道具）と F-25 型（上位 10 件の占有 50%・共有 bridge 1 本だけ 43/60）は再現として記録。(4) 47,474 字で予算 45,000 を超えてインラインで届いた＝F-91-R3 どおり。性能調査 12-05 YouTube の 48,996 字もインラインで届いた（F-91-R3 で測った「届いた最大 48,869 字」を更新。退避の最小 54,161 字との間はまだ観測が無い）。
