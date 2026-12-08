@@ -4021,3 +4021,17 @@ seihai 側の日次・週次ルーティンは、当日の失敗を上記の該�
 - **bynote 相当**: 3 距離とも当日の byserendipity raw から実文献を引き当てた（Near＝Budget-Matched HPO 2026・Far＝coverage-based rarefaction 2012・Very Far＝ロット別の測定不確かさ 2022）。
 
 > **contra 側注記（2026-12-06 失敗対処デー・12-05 週次の分）**: (1) byrepo の上位（purged-cross-validation・ml4t/diagnostic・skill-backtest-overfit）は前の回と同じ顔ぶれ＝**F-96** として採番し、計器と opt-in `exclude_seen_repos` を足した（「対処済み」節 F-96-I。同じ引数の再実行で既定は「6 件のうち 5 件は前にも返した」、opt-in は 6 件とも初出だが関連度 0.23〜0.73 に下がる）。(2) bybridge の「主題に当たったのは semantic レッグだけのシード由来の 1 本だけ」は、**F-93 の次の候補（F-93-I の行に出るシードだけの bridge を F-66 で前に回さない）に反する 2 回目のデータ**として F-93 に記録した（11-21 の主題寄りの 4 本に続き、外れた側と一緒に当たりも後ろへ回る）。コードは変えていない。(3) F-85 系（Sharpe・FDR の古典 bridge → 会計・ゲノミクスの道具）と F-25 型（上位 10 件の占有 50%・共有 bridge 1 本だけ 43/60）は再現として記録。(4) 47,474 字で予算 45,000 を超えてインラインで届いた＝F-91-R3 どおり。性能調査 12-05 YouTube の 48,996 字もインラインで届いた（F-91-R3 で測った「届いた最大 48,869 字」を更新。退避の最小 54,161 字との間はまだ観測が無い）。
+
+## 2026-12-07 (Mon) r01 / FJ — テーマ「少ない本数で黒字だった設計（11〜18 本）の閾値を緩めて本数を増やしたとき、優位は残るか（勝者の呪い）」（英語）
+
+- **byrepo（structured・github・pool 20・`keyword_fair_share`）**: 6 件・theme 関連度 0.2〜0.4。**6 件とも前の呼び出しで返したもの**（F-96 の計器が「6 件のうち 6 件」と表示）。`winner's curse`／`order flow`／`intraday` は名前・説明・topics の一致 0 件（README の言及のみ）。主題（閾値を動かしたときの用量反応で小標本の優位を確かめる実装）は 0 件。`exclude_seen_repos` は使っていない（規約の呼び方のまま）。
+- **byserendipity（raw_only・facet 3・60 件全件提出）**: GWAS の勝者の呪い 20・臨床試験のサブグループ 20・余震の下限マグニチュード 20。anomaly 10・hollow 31・通過 5・**出力 2**（JGR 2010・0.38／Genet Epidemiol 2009・0.37）。**接地検証失敗 0**。最も主題に合った「最適切り点の縮小推定」（Stat Med 2004・purpose 0.61）は output_floor 0.336 で落ちた（律速は距離 0.55）。失敗ではない。
+- **bybridge（materials・lean・budget 45,000・約 45,206 字で 206 字超過＝情報・インラインで届いた）**: 観測 (i) 最頻 bridge の上位 10 件占有率 **90%**（全体 33%）・通行 bridge 32 本・共有 bridge 1 本だけの候補 21/60。(ii) 最頻 bridge＝Glosten–Milgrom 1985（被引用 7,137）＝**主題ドメインの基礎文献**。交差候補は会計（開示と情報の非対称）37・意思決定科学 17。採点 anomaly 56/60・hollow 2・通過 0・fallback 出力 1（Deep order flow imbalance 2023・0.11）。**F-85 系の再現（主題の古典 bridge → 会計の開示研究）**。上位 10 件占有 90% は 11/30（50%）・12/05（50%）より高い＝上位窓の多様化が効かなかった回。シード側に主題そのもの（JFQA 2010 の情報ショックと価格発見）があった。
+- **bynote 相当**: 3 距離とも当日の byserendipity raw から実文献を引き当てた（Genet Epidemiol 2009／Stat Med 2004／JGR 2010）。
+
+## 2026-12-08 (Tue) r02 / F2 GP — テーマ「GP の 240 本中 2 倍コストを通るのは 1 本。コストを進化の途中で課金し、損切り直後の連続再エントリーを独立の 1 件に数え直す」（英語）
+
+- **byrepo（structured・github・pool 20・keyword_fair_share）**: 上位 4 件のうち 3 件が既出（operon 4 回目・jenetics 2 回目・LSTM 株価 3 回目）。「fitness」を名前/説明に掲げるリポジトリがプールに 0 件（README 言及のみ 9）。**主題（GP の適応度にコストを入れる実装）に当たるアンカーは 0 件**＝関連の薄い上位（失敗様式 (iii) に近い）。FactorMiner（暗号資産の因子発掘、GP を含む）だけが部分一致。
+- **byserendipity（raw_only・facet 3・60 件全件提出）**: GP の倹約圧 18・採餌の移動コスト 21・余震のデクラスタリング 21。anomaly 14・hollow 0・通過 13・**出力 2**（JASA 2002 確率的デクラスタリング 0.53／Behav Ecol 1993 コスト曲線の形 0.39）。接地検証失敗 0。主題に最も近い「進化ロボティクスの適応度のコスト項」（purpose 0.67）は距離 0.43 で output_floor 落ち（F-22 型・近いが有用）。失敗ではない。
+- **bybridge（materials・lean・budget 45,000・32,585 字）**: 観測 (i) 最頻 bridge の上位 10 件占有率 **70%**（全体 25%）・通行 bridge 31 本・共有 bridge 1 本だけの候補 31/60。(ii) 最頻 bridge＝Brock–Lakonishok–LeBaron 1992（被引用 2,927）＝**主題ドメインの基礎文献**。交差候補は Decision Sciences 42（うち Stock Market Forecasting Methods 31＝ホーム主題の兄弟 Field 分類）。抄録が上流で空 33/60。採点 **anomaly 48/60**・通過 3・**fallback 出力 1**（Reality Check for Data Snooping 0.27）。主題に最も近い「GP の実時間適応売買（現実的コスト下で僅かに黒字）」は purpose 0.71・距離 0.27 で F-22 落ち。**様式＝上位は多様化しているが交差候補の大半が主題の兄弟 Topic（株価予測）で、遠い分野の機序が来ない**（12/01 の r02 と同型）。
+- **bynote 相当**: 3 距離とも実文献を引き当てた（JASA 2002 デクラスタリング／Behav Ecol 1993 コスト曲線／Br J Cancer 2012「控えめな効果の試験は早期の無益中止で誤って止められうる」＝当日 byserendipity raw 1 facet で 33 件中から）。
