@@ -180,6 +180,29 @@ def _external_data_result(text: str) -> Dict[str, Any]:
     }
 
 
+def _render_exclude_note(excluded: List[Dict[str, Any]]) -> str:
+    """F-97: one line naming the Hugging Face / Kaggle hits dropped by ``keywords_exclude``.
+
+    Before 2026-12-08 those sources only scored an excluded hit lower, so it could still fill
+    the top (survey 12-07: 8 of 8 returned models were gemma-4 / GGUF despite both excluded).
+    """
+    if not excluded:
+        return ""
+    by_term: Dict[str, int] = {}
+    by_source: Dict[str, int] = {}
+    for e in excluded:
+        by_source[e.get("source", "?")] = by_source.get(e.get("source", "?"), 0) + 1
+        for t in e.get("terms") or []:
+            by_term[t] = by_term.get(t, 0) + 1
+    names = {"huggingface": "Hugging Face", "kaggle": "Kaggle"}
+    src = "・".join(f"{names.get(k, k)} {v} 件" for k, v in by_source.items())
+    terms = "・".join(f"{t} {n}" for t, n in sorted(by_term.items(), key=lambda kv: -kv[1]))
+    examples = ", ".join(str(e.get("id", "")) for e in excluded[:3])
+    return (f"除外語（keywords_exclude）に名前・タグが当たった {len(excluded)} 件を取得の段で外しました"
+            f"（{src}／語ごと: {terms}／例: {examples}。F-97。GitHub は検索式の NOT で除外）。"
+            + chr(10) + chr(10))
+
+
 def _build_theme_input(args: Dict[str, Any]) -> ThemeInput:
     """Helper to convert flat MCP arguments into a ThemeInput model."""
     scope_data = {
@@ -1497,6 +1520,7 @@ class StdinMcpServer:
             _log(f"Byrepo: source '{src}' failed: {exc}")
 
         git_search_stats: List[Dict[str, Any]] = []
+        excluded_hits: List[Dict[str, Any]] = []
         works = collect_track_a_works(
             theme,
             sources=sources,
@@ -1504,7 +1528,9 @@ class StdinMcpServer:
             hf_config=hf_config,
             on_error=_on_src_error,
             git_search_stats=git_search_stats,
+            excluded_out=excluded_hits,
         )
+        exclude_note = _render_exclude_note(excluded_hits)
 
         if not works:
             # Distinguish "every selected source failed" (almost always blocked
@@ -1527,7 +1553,7 @@ class StdinMcpServer:
                     "isError": False
                 }
             return {
-                "content": [{"type": "text", "text": "条件に合致する実装・モデル・データセットが見つかりませんでした。"}],
+                "content": [{"type": "text", "text": exclude_note + "条件に合致する実装・モデル・データセットが見つかりませんでした。"}],
                 "isError": False
             }
 
@@ -1585,7 +1611,8 @@ class StdinMcpServer:
                 f"取得 {pooled} 件 → Reliability × theme 関連度（anchor_rank_key・決定論・LLM なし）の"
                 f"順で上位 {len(works)} 件（track_a_count {target_count}）"
             )
-            return _external_data_result(low_rel_warning + pool_note + seen_note + render_markdown(doc))
+            return _external_data_result(low_rel_warning + exclude_note + pool_note + seen_note
+                                         + render_markdown(doc))
 
         # Convert to entries / fill text
         from src.pipeline.classify import classify_track_a

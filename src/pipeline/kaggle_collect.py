@@ -29,7 +29,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from src.core.models import ThemeInput, Work
-from src.pipeline.theme_fit import keyword_fit
+from src.pipeline.theme_fit import identity_exclude_hits, keyword_fit
 
 # kind constants — also the suffix of publication_type ("kaggle_<kind>")
 KIND_DATASET = "dataset"
@@ -323,8 +323,12 @@ def collect_track_a_kaggle_works(
     theme: ThemeInput,
     config: Optional[KaggleCollectConfig] = None,
     client: Optional[Any] = None,
+    excluded_out: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Work]:
     """Collect + score Track A practical anchors from Kaggle.
+
+    F-97: an item whose ref / title / subtitle / tags carries a ``keywords_exclude`` term is
+    dropped (as GitHub's ``NOT``), and appended to ``excluded_out`` when given.
 
     Returns ``Work`` objects ranked by the Kaggle reliability score (desc), capped at
     ``config.max_works``. Returns ``[]`` immediately when no Kaggle credentials are
@@ -355,6 +359,23 @@ def collect_track_a_kaggle_works(
         for item in _search(client, KIND_KERNEL, query, cfg.limit):
             if _ref(item):
                 works.append(_normalize_kernel(item, theme, base_url=base_url))
+
+    excludes = [t for t in (theme.keywords.exclude or []) if str(t or "").strip()]
+    if excludes:
+        kept: List[Work] = []
+        for w in works:
+            meta = w.source_meta or {}
+            surface = " ".join([w.title or "", str(meta.get("display_title") or ""),
+                                " ".join(meta.get("tags") or []),
+                                w.abstract or "" if meta.get("kaggle_kind") == KIND_DATASET else ""])
+            hits = identity_exclude_hits(excludes, surface)
+            if hits:
+                if excluded_out is not None:
+                    excluded_out.append({"source": "kaggle", "kind": meta.get("kaggle_kind", ""),
+                                         "id": w.title, "terms": hits})
+            else:
+                kept.append(w)
+        works = kept
 
     works.sort(key=lambda w: w.source_meta.get("reliability_score", 0), reverse=True)
     return works[: max(cfg.max_works, 0)]

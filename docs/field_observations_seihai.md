@@ -1196,7 +1196,26 @@ F-41-I の計器で「核の語はプールに入っていない」と確定し�
 - 機序: byserendipity・bybridge には回をまたぐ履歴（theme_overview の hash・F-74 の `history_key`）があるが、byrepo は履歴を読みも書きもしていなかった。seihai も性能調査も毎回 theme_overview を書き直すので、テーマ単位の履歴があっても当たらない。
 - 量（会話記録の走査・API なし）: byrepo の呼び出し 133 回の返り値 586 枠のうち **193 枠（33%）が前の回にも返したリポジトリ**、1 枠以上の再出は 133 回中 80 回。多い順に atilaahmettaner/tradingview-mcp 13・eslazarev/purged-cross-validation 12・stefan-jansen/machine-learning-for-trading 12・coding-kitties/investing-algorithm-framework 10・finlab-python/finlab_crypto 9（GitHub の URL を結果の全文から拾った概数。`- リンク:` の行だけに絞った backfill では 121 回・530 枠・再出 152 枠）。
 
+### F-97. byrepo（Hugging Face・Kaggle）— **`keywords_exclude` に入れた語を名前に持つモデルが上位を埋める。除外語は点を少し下げるだけで、GitHub のように外さない**（性能調査 2026-12-07 llm-evolve「`gguf`・`gemma-4`・`lora` を除外したのに返した 8 件すべてが gemma-4 系・うち 4 件は名前に GGUF＝表示と中身の食い違い」に採番・2026-12-08 起票） → **同日対処＝「対処済み」節 F-97-X**
+
+- 機序（コードから）: GitHub は除外語を検索式の `NOT 語` にするので、名前・説明・topics に当たるリポジトリはプールに入らない。Hugging Face と Kaggle は検索に除外の仕組みが無く、`keyword_fit` の theme_fit（満点 20）から 1 語 7 点・最大 14 点を引くだけだった。Reliability は採用 40・活動 25・ライセンス 15 が支配するので、ダウンロードの多い新しい世代のモデルは除外語に当たっても上位に残る。
+- 同じ回の残り（未対処・記録のみ）: 除外を効かせても、返る 8 件に gemma-2-2b-it の SFT・DPO・日本語の派生は入らない（`sft`・`japanese` はプールの名前/説明/tags に 0 件と F-41 の行が名指す）。Hub の `search` は先頭の include 1 語の曖昧一致・ダウンロード順なので、派生モデルは人気の量子化・同名の写しに埋もれる（12-06・12-07 の 2 晩続いた）。処方の候補は「include の 2 語目以降でも別に引いて混ぜる」（GitHub の F-41-R の Hub 版）だが、同じ byrepo の取得段なので今回は入れない（手順 2 の制約 2）。
+
 ## 対処済み
+
+### F-97-X. byrepo（Hugging Face・Kaggle）— **`keywords_exclude` の語が名前・id・tags（Kaggle は題・副題も）に当たる候補を取得の段で外し、外した件数・語・例を 1 行で名指す** — **対処済み 2026-12-08（除外語を渡したときだけ動く・GitHub は不変）**
+
+- 変えたもの（**byrepo の Hugging Face・Kaggle の取得段**だけ。GitHub の検索式・関連度・Reliability・順位の式・既出の記録 F-96 は不変）: `src/pipeline/theme_fit.py` に `identity_exclude_hits`（語の境界で照合・本文〔model card・README〕は見ない＝カードで LoRA に 1 回触れただけのモデルは外さない。GitHub の `NOT` も既定では名前・説明・topics だけ）。`src/pipeline/hf_collect.py`: 当たった候補はカードを取りに行く前に外し、除外語があるときだけ 1 種類あたりの取得を 3 倍（上限 100）に広げ、外れなかった分を従来の `limit` 件まで（カードの取得回数は従来と同じ）。`src/pipeline/kaggle_collect.py`: 同じ規則を ref・題・副題・tags に。`src/pipeline/track_a.py`: `excluded_out` を通す。`src/mcp_server.py`: `_render_exclude_note` の 1 行を、低関連度の警告とプール内訳の間に（0 件になったときも「見つかりません」の前に出す）。
+- 実測（llm-evolve 12-07 の呼び出しを同じ引数で実 Hugging Face に。`no_history` で F-96 の記録は汚していない。OpenAlex は叩いていない）:
+
+  | | 返した上位 8 件のうち除外語が名前・tags に当たる件数 | 上位 8 件 | F-97 の行 |
+  |---|---|---|---|
+  | before | **6/8**（gemma-4 6・うち GGUF 4） | gemma-2-2b-it の写し 2 ＋ gemma-4-E2B 系 6 | なし |
+  | after | **0/8** | gemma-2-2b-it の系統 8（google/gemma-2-2b-it・gemma-2-2b・Efficient-Large-Model・unsloth の 2 件・HH_gemma-2-2b-it ほか） | 「除外語に名前・タグが当たった 41 件を取得の段で外しました（Hugging Face 41 件／語ごと: gemma-4 33・gguf 26・awq 1）」 |
+
+- 効かなかった部分（記録）: (1) `lora` は 0 件＝アダプターは tags に `peft` と書かれ `lora` と書かれないことが多い（本文は見ないので拾わない）。(2) `gguf` は GGUF のファイルも同梱する本体（google/gemma-2b）も外す。呼び手の言った語どおりの動作で、行の例と件数で見える。(3) 主題の派生（SFT・DPO・日本語）は after でも 0 件＝F-97 の「同じ回の残り」（Hub の検索の段）。
+- テスト: `tests/test_f97_exclude_non_github.py`（6 件。語の境界・カードの取得回数・除外語なしの不変・Kaggle・行の描画）。全体 802 pass。
+- seihai への影響: なし（seihai の byrepo は GitHub だけ）。llm-evolve の型 4（Hugging Face）は次の呼び出しから効く。
 
 ### F-96-I. byrepo — **全呼び出しの返り値の記録（`data/byrepo_seen.json`）を持ち、返したアンカーのうち前にも返したものを回数・初回・前回つきで 1 行で名指す。opt-in `exclude_seen_repos` で既出を後ろへ回す** — **対処済み 2026-12-06（既定の順位は不変・行が 1 本増えるだけ）**
 

@@ -107,6 +107,24 @@ def keyword_fit(
     }
 
 
+def identity_exclude_hits(exclude: Sequence[str], strong_text: Any) -> List[str]:
+    """Exclude keywords found on an anchor's identity surface (name / id / tags / description).
+
+    F-97 (survey 2026-12-07, llm-evolve): on Hugging Face ``keywords_exclude`` only lowered
+    ``theme_fit`` (at most -14 of a 100-point reliability), so ``gguf``/``gemma-4`` models kept
+    6 of the top 8 slots. GitHub honours excludes as ``NOT term`` in the query, which GitHub
+    matches against name / description / topics — the same identity surface used here, so the
+    non-GitHub collectors drop the anchor instead of merely scoring it lower. Body text (model
+    card / README) is NOT consulted: a card mentioning "LoRA" once is not a LoRA adapter.
+    """
+    strong = normalize(strong_text)
+    hits: List[str] = []
+    for term in (str(x or "").strip() for x in exclude):
+        if term and term not in hits and phrase_in(strong, normalize(term)):
+            hits.append(term)
+    return hits
+
+
 def matched_summary(matched: Sequence[Dict[str, Any]], keywords: int) -> str:
     """One human-readable line: which keywords hit, and where — the per-anchor evidence.
 

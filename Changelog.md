@@ -19,6 +19,14 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-12-08（CL-0190） byrepo の除外語を Hugging Face・Kaggle でも効かせる（F-97）
+
+### 概要
+* 契機: 性能調査 12-07 llm-evolve。`keywords_exclude` に gguf・gemma-4・lora を入れたのに、Hugging Face から返した 8 件すべてが gemma-4 系（うち GGUF 4）。GitHub は検索式の NOT で外すが、HF・Kaggle は theme_fit を最大 14 点下げるだけだった。
+* `src/pipeline/theme_fit.py::identity_exclude_hits`（名前・id・tags だけを語の境界で照合）。`hf_collect.py`・`kaggle_collect.py` で当たった候補を取得の段で外す（HF は除外語があるときだけ取得を 3 倍に広げ、カードの取得回数は従来どおり）。`track_a.py` が `excluded_out` を通し、`mcp_server.py::_render_exclude_note` が外した件数・語・例を 1 行で出す。
+* 実測（12-07 の呼び出しを同じ引数で実 HF に）: 上位 8 件のうち除外語に当たる件数 6 → 0。外した 41 件（gemma-4 33・gguf 26・awq 1）。lora は 0 件（アダプターの tags は peft）。主題の派生（SFT・DPO・日本語）は after でも 0 件＝Hub の検索の段の問題として F-97 に残した。
+* `tests/test_f97_exclude_non_github.py`（6 件）。802 pass。
+
 ## 2026-12-06（CL-0189） byrepo に返したリポジトリの記録を足す（既出の 1 行・opt-in `exclude_seen_repos`）（F-96）
 
 ### 概要

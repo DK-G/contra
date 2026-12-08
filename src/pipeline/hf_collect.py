@@ -21,7 +21,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from src.core.models import ThemeInput, Work
-from src.pipeline.theme_fit import keyword_fit
+from src.pipeline.theme_fit import identity_exclude_hits, keyword_fit
 
 # kind constants — also the suffix of publication_type ("huggingface_<kind>")
 KIND_MODEL = "model"
@@ -273,16 +273,27 @@ def _search(client: Any, kind: str, query: str, limit: int) -> List[Dict[str, An
     return []
 
 
+# F-97: when excludes are given, fetch more per kind so dropping the excluded hits still leaves a
+# pool (12-07 replay: 6 of the top 8 carried an excluded term in their id).
+_EXCLUDE_OVERFETCH = 3
+_HUB_LIMIT_MAX = 100
+
+
 def collect_track_a_hf_works(
     theme: ThemeInput,
     config: Optional[HFCollectConfig] = None,
     client: Optional[Any] = None,
+    excluded_out: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Work]:
     """Collect + score Track A practical anchors from the Hugging Face Hub.
 
     Returns ``Work`` objects ranked by the HF reliability score (desc), capped at
     ``config.max_works``. Network/HTTP errors propagate to the caller; the unified
     :func:`src.pipeline.track_a.collect_track_a_works` isolates per-source failure.
+
+    F-97: a hit whose id / tags / pipeline / library carries a ``keywords_exclude`` term is
+    dropped (GitHub does the same with ``NOT`` in its query); each dropped hit is appended to
+    ``excluded_out`` as ``{"source", "kind", "id", "terms"}`` when given.
     """
     cfg = config or HFCollectConfig()
     if client is None:
@@ -301,13 +312,29 @@ def collect_track_a_hf_works(
     if cfg.include_datasets:
         kinds.append(KIND_DATASET)
 
+    excludes = [t for t in (theme.keywords.exclude or []) if str(t or "").strip()]
+    limit = min(cfg.limit * _EXCLUDE_OVERFETCH, _HUB_LIMIT_MAX) if excludes else cfg.limit
+
     works: List[Work] = []
     for kind in kinds:
-        items = _search(client, kind, query, cfg.limit)
+        items = _search(client, kind, query, limit)
+        kept = 0
         for item in items:
+            if kept >= cfg.limit:   # over-fetch only refills what was dropped (same card fetches)
+                break
             item_id = _item_id(item)
             if not item_id:
                 continue
+            if excludes:
+                tags = [str(t) for t in (item.get("tags") or []) if t]
+                hits = identity_exclude_hits(excludes, _fit_text(
+                    item_id, tags, str(item.get("pipeline_tag") or ""),
+                    str(item.get("library_name") or "")))
+                if hits:
+                    if excluded_out is not None:
+                        excluded_out.append({"source": "huggingface", "kind": kind,
+                                             "id": item_id, "terms": hits})
+                    continue
             card_text = ""
             if cfg.include_card:
                 try:
@@ -324,6 +351,7 @@ def collect_track_a_hf_works(
                     card_char_limit=cfg.card_char_limit,
                 )
             )
+            kept += 1
 
     works.sort(key=lambda w: w.source_meta.get("reliability_score", 0), reverse=True)
     return works[: max(cfg.max_works, 0)]

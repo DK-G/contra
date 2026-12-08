@@ -65,12 +65,15 @@ def collect_track_a_works(
     kaggle_client: Optional[Any] = None,
     on_error: Optional[Callable[[str, Exception], None]] = None,
     git_search_stats: Optional[List[dict]] = None,
+    excluded_out: Optional[List[dict]] = None,
 ) -> List[Work]:
     """Collect Track A anchors from the requested sources, merged and ranked.
 
     ``on_error(source_name, exc)`` is invoked when a source fails (default: swallow),
     letting callers log without aborting the whole collection. ``git_search_stats``, when
-    given, receives one record per GitHub search leg (F-41).
+    given, receives one record per GitHub search leg (F-41). ``excluded_out``, when given,
+    receives one record per Hugging Face / Kaggle hit dropped by ``keywords_exclude`` (F-97;
+    GitHub applies excludes inside its query, so nothing is fetched to drop there).
     """
     selected = normalize_sources(sources)
     works: List[Work] = []
@@ -88,7 +91,8 @@ def collect_track_a_works(
     if SOURCE_HUGGINGFACE in selected:
         try:
             works.extend(
-                collect_track_a_hf_works(theme, config=hf_config, client=hf_client)
+                collect_track_a_hf_works(theme, config=hf_config, client=hf_client,
+                                         excluded_out=excluded_out)
             )
         except Exception as exc:
             if on_error:
@@ -97,7 +101,8 @@ def collect_track_a_works(
     if SOURCE_KAGGLE in selected:
         try:
             works.extend(
-                collect_track_a_kaggle_works(theme, config=kaggle_config, client=kaggle_client)
+                collect_track_a_kaggle_works(theme, config=kaggle_config, client=kaggle_client,
+                                             excluded_out=excluded_out)
             )
         except Exception as exc:
             if on_error:
