@@ -96,6 +96,7 @@ from src.pipeline.delegate import (
     score_only_ids,
     score_only_summary,
     title_only_line,
+    unwritten_relationship_ids,
     unwritten_relationship_line,
 )
 from src.pipeline.serendipity_query import spec_from_payload
@@ -1124,6 +1125,7 @@ class StdinMcpServer:
                         "output_floor": {"type": "number", "description": "Output-quality floor for serendipity.", "default": 0.35},
                         "emit_fallback": {"type": "boolean", "description": "If false, a run with nothing above output_floor reports saturation instead of a weak single-best (M3).", "default": True},
                         "grounded_only": {"type": "boolean", "description": "Grounding contract (default true): agent prose (relationship/serendipity_rationale) must carry verbatim theme_quote + source_quote; contra verifies them in code and drops ungrounded prose (scores kept, failure named in the output). summary and caution carry no quotes and are not checked; the output marks them as the caller's text (F-77). Set false to restore the old trust-the-prose behaviour.", "default": True},
+                        "allow_unwritten_relationship": {"type": "boolean", "description": "Default false: if an entry that would be output was sent without `relationship`, nothing is rendered and nothing is recorded to history; the result names those ids so you can add relationship (with theme_quote/source_quote) and resend (F-86-S). Set true to render them with 「2) テーマとの関連性: （記入なし）」 as before 2026-12-11.", "default": False},
                         "no_history": {"type": "boolean", "description": "Skip recording adopted papers to this theme's history. By default the entries that pass the post-gate are recorded (data/history/, keyed by theme_overview hash) so the matching raw-collect on the next run excludes them.", "default": False},
                         "history_key": _history_key_prop(),
                         "candidates": {
@@ -2324,7 +2326,9 @@ class StdinMcpServer:
             materials, rendered_ids,
             {str(g.get("id")) for g in diag.get("grounding_failures", [])},
         )
-        if unwritten_line:
+        allow_unwritten = bool(args.get("allow_unwritten_relationship", False))
+        if unwritten_line and allow_unwritten:
+            # F-86-S: without the opt-out the call stops below and says so in its own words.
             echo_warnings.append(unwritten_line)
         score_only = score_only_ids(materials)
         diag_line = (
@@ -2475,6 +2479,26 @@ class StdinMcpServer:
             return {
                 "content": [{"type": "text", "text": f"{diag_line}{extra}\n\n決定論ゲートを通過した候補がありませんでした（飽和または全棄却）。"}],
                 "isError": False
+            }
+        # F-86-S: the F-86-R warning came after the rendered document, and callers other than
+        # seihai acted on it 1 time in 17 (session logs 2026-11-08..12-09: survey and
+        # llm-evolve almost never resent). Stop before rendering and before the history write, so
+        # an entry is never recorded as surfaced with a blank 「2) テーマとの関連性」.
+        if unwritten_line and not allow_unwritten:
+            missing = unwritten_relationship_ids(
+                materials, rendered_ids,
+                {str(g.get("id")) for g in diag.get("grounding_failures", [])},
+            )
+            return {
+                "content": [{"type": "text", "text": (
+                    f"✖ 出力していません・履歴も記録していません（F-86-S）。出力に入る {len(entries)} 本のうち "
+                    f"{len(missing)} 本に relationship がありません: {', '.join(missing)}。\n"
+                    "この候補の relationship を theme_quote・source_quote 付きで書き足し、同じ candidates の"
+                    "まま再投してください（finalize は決定的で API を叩かないので、再投しても結果の候補は"
+                    "変わりません）。（記入なし）のまま出すなら allow_unwritten_relationship: true。\n\n"
+                    f"{diag_line}{extra}"
+                )}],
+                "isError": False,
             }
         # Record adopted papers so the next run on this theme excludes them (closes the
         # delegation loop's cross-run dedup: raw-collect excludes, finalize records).

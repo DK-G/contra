@@ -19,6 +19,14 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-12-11（CL-0191） delegate_finalize は relationship の無い出力を描画せずに止める（F-86-S）
+
+### 概要
+* 契機: 性能調査 12-09 EX将棋で出力 3 本すべてが「2) テーマとの関連性: （記入なし）」（F-86 の再発）。会話記録では F-86-R の ⚠ を seihai は 7 回中 7 回直したが、性能調査・llm-evolve は 17 回中 1 回しか直さず、漏れた出力は履歴に記録されていた。
+* `src/mcp_server.py::_execute_delegate_finalize`: 出力に入る候補に relationship が無ければ、描画と `_history_adopt` の前で止め、id と再投の仕方と従来の診断を返す。opt-out の引数 `allow_unwritten_relationship`。`src/pipeline/delegate.py::unwritten_relationship_ids` を分けた。
+* 実測（会話記録 11-20〜12-11 の finalize を今のコードで再生・履歴は書かない）: seihai 36 回は止まる 0 回。llm-evolve 14 回中 8 回・性能調査 16 回中 7 回が止まる（すべて従来は（記入なし）で描画・履歴に記録された回）。
+* 計測の台本 `scripts/f86_warning_followup.py`・`scripts/f86s_replay_refusals.py`。テスト 4 件追加・既存 3 件に opt-out。806 pass。
+
 ## 2026-12-08（CL-0190） byrepo の除外語を Hugging Face・Kaggle でも効かせる（F-97）
 
 ### 概要

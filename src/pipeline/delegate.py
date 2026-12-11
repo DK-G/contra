@@ -608,6 +608,23 @@ def score_only_summary(
 # renders 「2) テーマとの関連性: （記入なし）」, and nothing in the result said so -- the caller
 # found it only by reading each entry. Name the rendered entries without one. A missing summary
 # is not named: F-62-R chose the labelled excerpt as its accepted stand-in.
+def unwritten_relationship_ids(
+    materials: Sequence[Dict[str, Any]], rendered_ids: Set[str],
+    grounding_failed_ids: Optional[Set[str]] = None,
+) -> List[str]:
+    """Ids of the rendered entries sent without a relationship (F-86 / F-86-S).
+
+    Grounding failures are left out: their prose was dropped on purpose and is named
+    in the grounding block.
+    """
+    failed = set(grounding_failed_ids or ())
+    return [
+        str(m.get("id")) for m in materials
+        if str(m.get("id") or "") in rendered_ids and str(m.get("id")) not in failed
+        and not str(m.get("relationship") or "").strip()
+    ]
+
+
 def unwritten_relationship_line(
     materials: Sequence[Dict[str, Any]], rendered_ids: Set[str],
     grounding_failed_ids: Optional[Set[str]] = None,
@@ -617,12 +634,7 @@ def unwritten_relationship_line(
     Grounding failures are left out: their prose was dropped on purpose and is named
     in the grounding block. Rendering is unchanged.
     """
-    failed = set(grounding_failed_ids or ())
-    ids = [
-        str(m.get("id")) for m in materials
-        if str(m.get("id") or "") in rendered_ids and str(m.get("id")) not in failed
-        and not str(m.get("relationship") or "").strip()
-    ]
+    ids = unwritten_relationship_ids(materials, rendered_ids, grounding_failed_ids)
     if not ids:
         return None
     return (

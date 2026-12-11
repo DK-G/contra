@@ -23,7 +23,7 @@ def _cand(wid: str, purpose: float, depth) -> dict:
 
 
 def _finalize(depth) -> str:
-    res = StdinMcpServer().handle_tool_call("delegate_finalize", {
+    res = StdinMcpServer().handle_tool_call("delegate_finalize", {"allow_unwritten_relationship": True,
         "theme_overview": "探索の打ち切り規則を設計する。" * 20,
         "goal": "決着しない側の打ち切り規則", "why_problem": "枠が有限であるため",
         "approach_type": "application", "assumptions": ["打ち切りは推定量を歪める", "一律は最適でない"],

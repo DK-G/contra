@@ -159,7 +159,7 @@ def test_f91_second_finalize_restores_the_url_forms_end_to_end(monkeypatch, brid
     # echo the bare forms into delegate_finalize: the rendered source is the DOI URL
     cands = [dict(m, purpose_sim=0.8, mechanism_dist=0.8, structural_depth=0.7, has_causal_pm=True)
              for m in mats[:6]]
-    res = mcp_mod.StdinMcpServer().handle_tool_call("delegate_finalize", {
+    res = mcp_mod.StdinMcpServer().handle_tool_call("delegate_finalize", {"allow_unwritten_relationship": True,
         "theme_overview": "t" * 200, "goal": "g", "why_problem": "w",
         "approach_type": "application", "assumptions": ["a", "b"], "scope_field": "medicine",
         "count": 3, "no_history": True, "grounded_only": False, "candidates": cands,
