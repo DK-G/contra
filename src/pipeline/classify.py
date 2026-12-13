@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import statistics
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
@@ -851,17 +852,83 @@ def _maxmin_diversify(works: List[Work], k: int) -> List[Work]:
 # within a facet and 0.038 across facets, so a shared facet stands in for the within-facet mean.
 _SAME_FACET_SIM = 0.18
 
+# F-98 (survey 2026-12-12 YouTube; F-61-R's open limit, first seen 2026-10-14): the facet
+# stand-in gives every same-facet pair the same 0.18, so once two facets each hold one pick, a
+# near-paraphrase of the first pick (two licking-microstructure papers, title+abstract word
+# Jaccard 0.111) and a distinct paper of the other facet (two conjuring papers, 0.013) carry the
+# SAME penalty and the higher score wins. Inside a facet the stand-in is now scaled by the
+# pair's title+abstract word overlap relative to the batch's within-facet mean, so the batch
+# mean stays 0.18 (the F-61 calibration): paraphrase pairs weigh more, distinct pairs less.
+# Half of the stand-in is kept fixed (shrink) because lean abstracts are short and noisy, and
+# the scaled value is capped. Cross-facet pairs stay 0; tagged works keep concept Jaccard.
+# `_FACET_TEXT_REDUNDANCY = False` restores the flat stand-in.
+_FACET_TEXT_REDUNDANCY = True
+_FACET_TEXT_SHRINK = 0.5
+_SAME_FACET_SIM_CAP = 0.54
 
-def _redundancy(w1: Work, w2: Work) -> float:
+_TEXT_STOP = frozenset(
+    "the a an of and in to for on with by from at as is are was were be been this that these "
+    "those or not no but we our their its it which than then into during over under between "
+    "after before such can may also both each other more most all any one two three using use "
+    "used study studies results show shows showed found effect effects".split()
+)
+
+
+def _text_tokens(w: Work) -> frozenset:
+    text = f"{w.title or ''} {w.abstract or ''}".lower()
+    return frozenset(t for t in re.findall(r"[a-z][a-z\-]{2,}", text) if t not in _TEXT_STOP)
+
+
+def _has_tags(w: Work) -> bool:
+    return any(t.level >= 1 and t.name for t in w.concept_tags)
+
+
+def _facet_of(w: Work):
+    return (w.source_meta or {}).get("serendipity_facet")
+
+
+def _text_jaccard(t1: frozenset, t2: frozenset) -> float:
+    if not t1 or not t2:
+        return 0.0
+    return len(t1 & t2) / len(t1 | t2)
+
+
+def _within_facet_text_mean(works: List[Work]) -> Optional[float]:
+    """Mean title+abstract word Jaccard over same-facet, untagged pairs (None if none / all 0)."""
+    vals: List[float] = []
+    for i, a in enumerate(works):
+        fa = _facet_of(a)
+        if not fa or _has_tags(a):
+            continue
+        ta = _text_tokens(a)
+        for b in works[i + 1:]:
+            if _facet_of(b) != fa or _has_tags(b):
+                continue
+            tb = _text_tokens(b)
+            if ta and tb:
+                vals.append(_text_jaccard(ta, tb))
+    if not vals:
+        return None
+    m = sum(vals) / len(vals)
+    return m if m > 0 else None
+
+
+def _redundancy(w1: Work, w2: Work, facet_text_mean: Optional[float] = None) -> float:
     """MMR redundancy: concept Jaccard when both works carry level-1+ tags, else the facet
-    stand-in (F-61). Collection-side MAX-MIN keeps plain concept Jaccard."""
-    has1 = any(t.level >= 1 and t.name for t in w1.concept_tags)
-    has2 = any(t.level >= 1 and t.name for t in w2.concept_tags)
-    if has1 and has2:
+    stand-in (F-61), scaled inside a facet by text overlap when `facet_text_mean` is given
+    (F-98). Collection-side MAX-MIN keeps plain concept Jaccard."""
+    if _has_tags(w1) and _has_tags(w2):
         return _concept_jaccard(w1, w2)
-    f1 = (w1.source_meta or {}).get("serendipity_facet")
-    f2 = (w2.source_meta or {}).get("serendipity_facet")
-    return _SAME_FACET_SIM if f1 and f1 == f2 else 0.0
+    f1 = _facet_of(w1)
+    if not f1 or f1 != _facet_of(w2):
+        return 0.0
+    if facet_text_mean:
+        t1, t2 = _text_tokens(w1), _text_tokens(w2)
+        if t1 and t2:
+            ratio = _text_jaccard(t1, t2) / facet_text_mean
+            scaled = _SAME_FACET_SIM * ((1.0 - _FACET_TEXT_SHRINK) + _FACET_TEXT_SHRINK * ratio)
+            return min(_SAME_FACET_SIM_CAP, scaled)
+    return _SAME_FACET_SIM
 
 
 def _mmr_rerank(
@@ -881,6 +948,10 @@ def _mmr_rerank(
 
     remaining = list(scored)
     selected: List[Tuple[float, str, dict]] = []
+    facet_text_mean = (
+        _within_facet_text_mean([id_to_work[x[1]] for x in scored if x[1] in id_to_work])
+        if _FACET_TEXT_REDUNDANCY else None
+    )
 
     while remaining and len(selected) < count:
         if not selected:
@@ -892,7 +963,7 @@ def _mmr_rerank(
                 if w is None:
                     return -1.0
                 max_sim = max(
-                    _redundancy(w, id_to_work[s[1]])
+                    _redundancy(w, id_to_work[s[1]], facet_text_mean)
                     for s in selected
                     if s[1] in id_to_work
                 ) if selected else 0.0
