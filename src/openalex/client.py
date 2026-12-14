@@ -179,15 +179,16 @@ def run_stats_caveat() -> str:
 def low_budget_caveat(threshold: float = 0.25) -> str:
     """One line when the day's budget is below `threshold` of the limit, even on a clean run.
 
-    The budget is shared with seihai's 07:05 run, which is charged for everything since 09:00
-    JST the day before — a caller that sees the meter low can defer, before the 429 arrives.
+    The budget is shared by every by* caller on this machine (seihai's 07:05 run was the main
+    one until its freeze on 2026-12-14) — a caller that sees the meter low can defer, before
+    the 429 arrives.
     """
     meter = RUN_STATS.get("budget")
     if not meter or meter.get("remaining_usd") is None or not meter.get("limit_usd"):
         return ""
     if meter["remaining_usd"] >= threshold * meter["limit_usd"]:
         return ""
-    return "ℹ " + budget_line(meter) + "。この予算は by* 全体と seihai の朝の実行で共有されています（F-29）。"
+    return "ℹ " + budget_line(meter) + "。この予算はこの端末の by* の呼び出し全体で共有されています（F-29）。"
 
 
 @dataclass

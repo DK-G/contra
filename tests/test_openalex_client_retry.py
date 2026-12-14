@@ -219,7 +219,7 @@ def test_meter_is_read_from_successful_responses_and_warns_when_low(monkeypatch)
     _client().get({})
     assert RUN_STATS["budget"]["remaining_usd"] == 0.012
     line = low_budget_caveat()
-    assert "あと約 12 回" in line and "seihai" in line
+    assert "あと約 12 回" in line and "共有" in line
     RUN_STATS["budget"]["remaining_usd"] = 0.09
     assert low_budget_caveat() == ""               # a healthy meter adds nothing to the output
     reset_run_stats()
