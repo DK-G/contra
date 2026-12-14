@@ -1,7 +1,7 @@
 <!-- CURRENT-START / ここだけを常に最新に保つ。ここより下は履歴で、読むのは必要時のみ。 -->
 ## 現在地（2026-11-04）
 - フェーズ: **実装は稼働中・Phase 1 は実地の成績で判定する**（11-04 に物差しを替えた）。MCP ツールとして稼働し、常設の利用者は llm-evolve の周回と性能調査（seihai は 12-14 に凍結）。完了記録は `docs/archive/task-history.md`。
-- 進行中（無人）: 直す日 `contra-failure-remediation`（火・金・日 21:00。main へ直接コミット・push なし）と性能調査 `contra-field-survey`（月・水・木・土 21:00。メタグモ・EX将棋・hAIbit・YouTube。正本 `D:\dev\agents\routines\contra-field-survey.md`、台帳 `D:\dev\agents\reports\contra-survey\`）。
+- 進行中（無人）: 直す日 `contra-failure-remediation`（日 21:00。main へ直接コミット・push なし）と性能調査 `contra-field-survey`（月・水・木・土 21:00。メタグモ・EX将棋・hAIbit・YouTube。正本 `D:\dev\agents\routines\contra-field-survey.md`、台帳 `D:\dev\agents\reports\contra-survey\`）。
 - 直近: 11-22 F-93-I・F-91-R2、11-20 F-91（bybridge の計器と予算）。11-17〜11-21 llm-evolve 向け opt-in 3 つ（F-90・F-92・F-85-S）・766 pass。経緯は `DECISION_LOG.md`。
 - OpenAIRE の DOI 抄録補完を既定オフで採用。2テーマで6候補を回復し、上位3本への追加は0件。[結果](diff.md)
 - 次の一手:
