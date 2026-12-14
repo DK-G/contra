@@ -6,13 +6,16 @@ daily loop runs at 07:05 JST, at the END of the window, so whatever the night ro
 seihai's morning. 2026-11-23: at 07:20 seihai had ~12 searches left and bybridge left ~1.
 
 seihai's day measured from the field log: byserendipity raw (3 facets) + bybridge + one extra
-raw facet is about $0.02 (bybridge alone $0.011-0.017). The reserve is twice that.
+raw facet is about $0.02 (bybridge alone $0.011-0.017). The reserve was twice that ($0.04).
+
+2026-12-14: seihai was frozen, so the default reserve is now 0 (Kira). The guard still stops
+when the budget is used up or cannot be read.
 
 Run before any real OpenAlex call at night. One filter-list request ($0.0001).
-Exit 0 = go, 2 = stop (remaining below the reserve), 1 = could not read the meter (treat as stop).
+Exit 0 = go, 2 = stop (remaining at or below the reserve), 1 = could not read the meter (treat as stop).
 
-    python scripts/openalex_budget_guard.py            # reserve 0.04
-    python scripts/openalex_budget_guard.py --reserve 0.05
+    python scripts/openalex_budget_guard.py            # reserve 0
+    python scripts/openalex_budget_guard.py --reserve 0.04
 """
 import argparse
 import sys
@@ -20,7 +23,7 @@ import sys
 sys.path.insert(0, "D:/dev/repos/contra")
 from src.openalex.client import OpenAlexClient, RUN_STATS, budget_line  # noqa: E402
 
-RESERVE_USD = 0.04
+RESERVE_USD = 0.0
 
 
 def main() -> int:
@@ -38,12 +41,12 @@ def main() -> int:
         print("STOP: 応答に予算のヘッダがありませんでした。今夜の実 API 呼び出しはしないでください。")
         return 1
     line = budget_line(meter)
-    if remaining < args.reserve:
-        print(f"STOP: {line}。seihai 07:05 の取り置き ${args.reserve:g} を下回っています。"
+    if remaining <= args.reserve:
+        print(f"STOP: {line}。残りが取り置き ${args.reserve:g} 以下です。"
               "実 API を叩く項目には着手せず、API を使わない作業（オフライン再生・記録）だけにしてください。")
         return 2
     print(f"GO: {line}。使ってよいのは ${remaining - args.reserve:.4f} まで"
-          f"（seihai 07:05 の取り置き ${args.reserve:g}）。")
+          f"（取り置き ${args.reserve:g}）。")
     return 0
 
 
