@@ -16,6 +16,7 @@ Reliability pillars (total capped at 100):
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -36,6 +37,7 @@ class HFCollectConfig:
     include_datasets: bool = True
     include_card: bool = True     # fetch the README card for theme-fit / abstract
     card_char_limit: int = 2000
+    base_model: str = ""          # F-99: list the Hub's declared derivatives of this model id instead
 
 
 def build_hf_query(theme: ThemeInput) -> str:
@@ -251,18 +253,11 @@ def _normalize_item(
     )
 
 
-def _search(client: Any, kind: str, query: str, limit: int) -> List[Dict[str, Any]]:
+def _search(client: Any, kind: str, query: str, limit: int, *, tag_filter: str = "") -> List[Dict[str, Any]]:
     endpoint = "/api/datasets" if kind == KIND_DATASET else "/api/models"
-    payload = client.get(
-        endpoint,
-        {
-            "search": query,
-            "sort": "downloads",
-            "direction": -1,
-            "limit": limit,
-            "full": "true",
-        },
-    )
+    params: Dict[str, Any] = {"filter": tag_filter} if tag_filter else {"search": query}
+    params.update({"sort": "downloads", "direction": -1, "limit": limit, "full": "true"})
+    payload = client.get(endpoint, params)
     if isinstance(payload, list):
         return [p for p in payload if isinstance(p, dict)]
     # Some Hub responses wrap the list; be tolerant.
@@ -277,6 +272,29 @@ def _search(client: Any, kind: str, query: str, limit: int) -> List[Dict[str, An
 # pool (12-07 replay: 6 of the top 8 carried an excluded term in their id).
 _EXCLUDE_OVERFETCH = 3
 _HUB_LIMIT_MAX = 100
+
+
+# F-99: relations the Hub derives from a card's ``base_model``. ``adapter`` and ``quantized`` are
+# left out: the callers that ask for derivatives need full weights.
+_DERIVED_RELATIONS = ("finetune", "merge")
+
+
+def normalize_base_model(value: Any) -> str:
+    """``owner/name`` from a Hub id or URL; "" when empty. Raises ValueError when malformed."""
+    text = re.sub(r"^https?://(www\.)?(huggingface\.co|hf\.co)/", "", str(value or "").strip()).strip("/")
+    if text and not re.fullmatch(r"[\w.\-]+/[\w.\-]+", text):
+        raise ValueError(f"hf_base_model は Hugging Face のモデル id（owner/name）で渡してください: {value!r}")
+    return text
+
+
+def _search_derivatives(client: Any, base_model: str, limit: int) -> List[Dict[str, Any]]:
+    """Models whose card declares ``base_model`` as finetune / merge parent, by downloads."""
+    found: Dict[str, Dict[str, Any]] = {}
+    for relation in _DERIVED_RELATIONS:
+        for item in _search(client, KIND_MODEL, "", limit,
+                            tag_filter=f"base_model:{relation}:{base_model}"):
+            found.setdefault(_item_id(item), item)
+    return sorted(found.values(), key=lambda i: int(i.get("downloads") or 0), reverse=True)
 
 
 def collect_track_a_hf_works(
@@ -294,6 +312,9 @@ def collect_track_a_hf_works(
     F-97: a hit whose id / tags / pipeline / library carries a ``keywords_exclude`` term is
     dropped (GitHub does the same with ``NOT`` in its query); each dropped hit is appended to
     ``excluded_out`` as ``{"source", "kind", "id", "terms"}`` when given.
+
+    F-99: with ``config.base_model`` the candidates are the models the Hub lists as fine-tunes or
+    merges of that model; the name search and datasets are skipped.
     """
     cfg = config or HFCollectConfig()
     if client is None:
@@ -302,14 +323,15 @@ def collect_track_a_hf_works(
         client = HFClient()
     base_url = getattr(getattr(client, "config", None), "base_url", "https://huggingface.co")
 
+    base_model = normalize_base_model(cfg.base_model)
     query = build_hf_query(theme)
-    if not query:
+    if not query and not base_model:
         return []
 
     kinds: List[str] = []
-    if cfg.include_models:
+    if cfg.include_models or base_model:
         kinds.append(KIND_MODEL)
-    if cfg.include_datasets:
+    if cfg.include_datasets and not base_model:
         kinds.append(KIND_DATASET)
 
     excludes = [t for t in (theme.keywords.exclude or []) if str(t or "").strip()]
@@ -317,7 +339,8 @@ def collect_track_a_hf_works(
 
     works: List[Work] = []
     for kind in kinds:
-        items = _search(client, kind, query, limit)
+        items = (_search_derivatives(client, base_model, limit) if base_model
+                 else _search(client, kind, query, limit))
         kept = 0
         for item in items:
             if kept >= cfg.limit:   # over-fetch only refills what was dropped (same card fetches)

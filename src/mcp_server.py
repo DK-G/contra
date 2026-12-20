@@ -102,7 +102,7 @@ from src.pipeline.delegate import (
 from src.pipeline.serendipity_query import spec_from_payload
 from src.pipeline.generate import GenerationConfig, fill_track_entries
 from src.pipeline.git_collect import GitCollectConfig
-from src.pipeline.hf_collect import HFCollectConfig
+from src.pipeline.hf_collect import HFCollectConfig, normalize_base_model
 from src.pipeline.track_a import (
     SOURCE_GITHUB,
     SOURCE_HUGGINGFACE,
@@ -202,6 +202,32 @@ def _render_exclude_note(excluded: List[Dict[str, Any]]) -> str:
     return (f"除外語（keywords_exclude）に名前・タグが当たった {len(excluded)} 件を取得の段で外しました"
             f"（{src}／語ごと: {terms}／例: {examples}。F-97。GitHub は検索式の NOT で除外）。"
             + chr(10) + chr(10))
+
+
+def _render_base_model_note(base_model: str, works: List[Any], theme: ThemeInput) -> str:
+    """F-99: how the Hugging Face candidates were found, or that the derivative lookup exists.
+
+    The Hub's name search cannot answer "fine-tunes of model X" (survey 12-06..12-18: datasets,
+    copies and other generations filled the top). Without the argument, the hint appears only when
+    the theme text names a model that is in the pool.
+    """
+    hub = [w for w in works if str(getattr(w, "publication_type", "")).startswith("huggingface_")]
+    if base_model:
+        return (f"Hugging Face は {base_model} を親に宣言した派生モデル（finetune・merge）だけを引きました: "
+                f"プール {len(hub)} 件（hf_base_model・F-99。名前の検索・データセット・量子化・アダプターは対象外。"
+                "カードに親を書いていない派生は出ません）。" + chr(10) + chr(10))
+    # The model the theme names: the longest pooled model name written in the theme text. (The
+    # pool's most common declared parent was tried first and named google/gemma-2-2b, the parent
+    # of the gemma-2-2b-it the caller was asking about.)
+    text = " ".join([theme.theme_overview or "", theme.goal or "", *(theme.keywords.include or [])])
+    named = [w for w in hub if w.publication_type == "huggingface_model" and re.search(
+        r"(?<![\w.\-])" + re.escape(w.title.split("/")[-1]) + r"(?![\w\-])", text, re.IGNORECASE)]
+    if not named:
+        return ""
+    model = max(named, key=lambda w: (len(w.title.split("/")[-1]),
+                                      int((w.source_meta or {}).get("downloads") or 0))).title
+    return (f"{model} の派生モデルを探しているなら、hf_base_model: \"{model}\" で、名前の検索でなく"
+            "派生（finetune・merge）の一覧から引けます（F-99）。" + chr(10) + chr(10))
 
 
 def _build_theme_input(args: Dict[str, Any]) -> ThemeInput:
@@ -987,6 +1013,7 @@ class StdinMcpServer:
                         "structured": {"type": "boolean", "description": "Key-free (no LLM): rank by the deterministic reliability score and emit the structured 4-part Track A document. byrepo selection is already deterministic; the agent can refine the prose afterward.", "default": False},
                         "exclude_seen_repos": {"type": "boolean", "description": "Opt-in (F-96): move repositories that an earlier byrepo call (any theme) already returned behind the ones never returned, so the top track_a_count shows new anchors; already-returned ones are used only when the rest cannot fill the count. Default false: the ranking is unchanged and one line names which returned anchors were returned before (how many times, first and last date)."},
                         "no_history": {"type": "boolean", "description": "Do not read or write byrepo's record of returned repositories (F-96); the seen line and exclude_seen_repos are then off."},
+                        "hf_base_model": {"type": "string", "description": "Opt-in (F-99), Hugging Face only: a Hub model id (owner/name, e.g. 'google/gemma-2-2b-it'). The Hugging Face candidates become the models whose card declares it as their fine-tune or merge parent, instead of a name search on the first include keyword; datasets, quantizations and adapters are not fetched. Use it when looking for derivatives of a known model. keywords_include still drive relevance and keywords_exclude still drop hits."},
                         "keyword_fair_share": {"type": "boolean", "description": "GitHub only, opt-in (F-41-R): besides the OR query, search on its own each include keyword the OR query crowds out (rarer than an equal share of the OR query's matches) and seat the pool by equal keyword shares. Brings repositories for the rare keywords into the pool; measured 2026-10-02, the current ranking still kept them out of the returned top 4, so raise track_a_count when using it. Costs one extra GitHub search per keyword.", "default": False}
                     },
                     "required": list(_THEME_REQUIRED)
@@ -1511,7 +1538,11 @@ class StdinMcpServer:
         pool_size = args.get("track_a_pool_size") or max(target_count * 2, 10)
         git_config = GitCollectConfig(per_page=pool_size, max_repos=pool_size,
                                       keyword_fair_share=bool(args.get("keyword_fair_share")))
-        hf_config = HFCollectConfig(limit=pool_size, max_works=pool_size)
+        try:
+            hf_base_model = normalize_base_model(args.get("hf_base_model"))
+        except ValueError as exc:
+            return {"content": [{"type": "text", "text": str(exc)}], "isError": True}
+        hf_config = HFCollectConfig(limit=pool_size, max_works=pool_size, base_model=hf_base_model)
         sources = normalize_sources(args.get("sources"))
 
         _log(f"Byrepo: collecting practical anchors (sources: {', '.join(sources)})...")
@@ -1533,6 +1564,8 @@ class StdinMcpServer:
             excluded_out=excluded_hits,
         )
         exclude_note = _render_exclude_note(excluded_hits)
+        if SOURCE_HUGGINGFACE in sources and SOURCE_HUGGINGFACE not in failures:
+            exclude_note += _render_base_model_note(hf_base_model, works, theme)
 
         if not works:
             # Distinguish "every selected source failed" (almost always blocked

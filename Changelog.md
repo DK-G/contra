@@ -19,6 +19,14 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-12-20（CL-0193） byrepo に、Hugging Face の派生モデルの一覧を引く opt-in `hf_base_model` を足す（F-99）
+
+### 概要
+* 契機: llm-evolve の材料探し（gemma-2-2b-it の派生）で、12-06 以降データセット・写し・別世代が枠を埋めた。
+* `src/pipeline/hf_collect.py`: `HFCollectConfig.base_model`・`_search_derivatives`（Hub の `base_model:finetune:`／`merge:` の絞り込み）・`normalize_base_model`。`src/mcp_server.py`: 引数 `hf_base_model` と `_render_base_model_note`（結果の 1 行／未指定でテーマがプールのモデルを名指すときの案内）。
+* 実測（3 回を実 Hub で再生）: 重みのある派生が 0/8 → 7/8、1/10 → 9/10、0/10 → 9/10。未指定の取得は不変。
+* `tests/test_f99_hf_base_model.py`（7 件）。817 pass。
+
 ## 2026-12-13（CL-0192） 出力枠の多様化で、同じ切り口の言い換えを重く数える（F-98）
 
 ### 概要
