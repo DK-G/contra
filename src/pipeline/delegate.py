@@ -518,6 +518,25 @@ def score_only_ids(materials: Sequence[Dict[str, Any]]) -> Set[str]:
     return ids
 
 
+def title_label_ids(materials: Sequence[Dict[str, Any]]) -> Set[str]:
+    """Ids of candidates sent as id + title + scores: the title is a label, not an echo (F-100).
+
+    llm-evolve 2026-12-04/12-16/12-18 sent 27/42/53 such rows; each drew its own "echo every
+    field" warning (16,059 of 27,926 characters on 12-18) although none reached the output.
+    Every other recommended field must be absent, and no prose or quote sent: a row the caller
+    wrote for the output, or one that lost a single field, is still named on its own line.
+    Used for the warnings only; the gates and the rejection list still follow ``score_only_ids``.
+    """
+    others = [k for k in ECHO_RECOMMENDED if k != "title"]
+    prose = ("relationship", "summary", "caution", "theme_quote", "source_quote")
+    return {
+        str(m.get("id") or f"#{i}") for i, m in enumerate(materials)
+        if str(m.get("title") or "").strip()
+        and not any(k in m for k in others) and not m.get(UPSTREAM_EMPTY_KEY)
+        and not any(str(m.get(k) or "").strip() for k in prose)
+    }
+
+
 # F-55 (seihai 2026-10-13, measured 2026-11-29): a candidate whose abstract is empty upstream is
 # scored on its title alone, and finalize folded "shallow structure" and "nothing to judge" into
 # one hollow count. Replaying the session logs: 1,970 of 2,005 hollow rows arrived as id + scores
@@ -595,11 +614,13 @@ def score_only_summary(
     materials: Sequence[Dict[str, Any]], rendered_ids: Set[str],
 ) -> Optional[str]:
     """One line for the score-only candidates that did not reach the output (F-15-U)."""
-    silent = score_only_ids(materials) - set(rendered_ids)
+    labelled = title_label_ids(materials) - set(rendered_ids)
+    silent = (score_only_ids(materials) - set(rendered_ids)) | labelled
     if not silent:
         return None
+    note = f"（うち {len(labelled)} 件は題つき）" if labelled else ""
     return (
-        f"ℹ 点数だけで送られた候補 {len(silent)} 件は出力に入らず、分位ゲートの母数として"
+        f"ℹ 点数だけで送られた候補 {len(silent)} 件{note}は出力に入らず、分位ゲートの母数として"
         "だけ使われました（描画と接地検証の対象外。byserendipity 手順4）。"
     )
 
@@ -655,10 +676,12 @@ def echo_completeness_warnings(
     named as the caller's omission (2026-09-15: hand transcription dropped venue).
 
     With ``rendered_ids`` (known after the post-gate), a score-only candidate that did NOT
-    reach the output is left to ``score_only_summary`` instead of one line each (F-15-U).
+    reach the output is left to ``score_only_summary`` instead of one line each (F-15-U;
+    F-100: also when only a title came with the scores).
     One that did reach the output keeps its warning: it renders blank (F-09).
     """
-    skip = score_only_ids(materials) - set(rendered_ids) if rendered_ids is not None else set()
+    skip = ((score_only_ids(materials) | title_label_ids(materials)) - set(rendered_ids)
+            if rendered_ids is not None else set())
     warnings: List[str] = []
     for i, material in enumerate(materials):
         wid = str(material.get("id") or f"#{i}")

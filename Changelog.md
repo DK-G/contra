@@ -19,6 +19,14 @@ byserendipity の追加検索先に arXiv と Europe PMC を提案。同じ選�
 
 ---
 
+## 2026-12-20（CL-0194） delegate_finalize は、題だけ添えた点数の行の警告を 1 行にまとめる（F-100）
+
+### 概要
+* 契機: llm-evolve 12-18 の返り値 27,926 字のうち 16,059 字が、出力に入らない 53 件への同じ警告だった。
+* `src/pipeline/delegate.py`: `title_label_ids` を足し、`echo_completeness_warnings` と `score_only_summary` で使う。門・出力・落選内訳は不変。
+* 実測（会話記録 81 回の再生・`scripts/f100_warning_replay.py`）: 変わったのは 4 回で、12-18 は 27,889 → 11,868 字。ほかの行は同一。
+* `tests/test_f100_title_label_rows.py`（5 件）。822 pass。
+
 ## 2026-12-20（CL-0193） byrepo に、Hugging Face の派生モデルの一覧を引く opt-in `hf_base_model` を足す（F-99）
 
 ### 概要
