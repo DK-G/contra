@@ -1,17 +1,17 @@
 <!-- CURRENT-START / ここだけを常に最新に保つ。ここより下は履歴で、読むのは必要時のみ。 -->
-## 現在地（2026-11-04）
+## 現在地（2026-12-23）
 - フェーズ: **実装は稼働中・Phase 1 は実地の成績で判定する**（11-04 に物差しを替えた）。MCP ツールとして稼働し、常設の利用者は llm-evolve の周回と性能調査（seihai は 12-14 に凍結）。完了記録は `docs/archive/task-history.md`。
 - 進行中（無人）: 直す日 `contra-failure-remediation`（日 21:00。main へ直接コミット・push なし）と性能調査 `contra-field-survey`（月・水・木・土 21:00。メタグモ・EX将棋・hAIbit・YouTube。正本 `D:\dev\agents\routines\contra-field-survey.md`、台帳 `D:\dev\agents\reports\contra-survey\`）。
-- 直近: 11-22 F-93-I・F-91-R2、11-20 F-91（bybridge の計器と予算）。11-17〜11-21 llm-evolve 向け opt-in 3 つ（F-90・F-92・F-85-S）・766 pass。経緯は `DECISION_LOG.md`。
+- 直近: 12-20 F-99（byrepo の hf_base_model）・F-100（出力外の要約）。12-23 [実地分析](docs/field-review-20261223.md)・集計復旧。テスト数は現行の pytest で確認。
 - OpenAIRE の DOI 抄録補完を既定オフで採用。2テーマで6候補を回復し、上位3本への追加は0件。[結果](diff.md)
 - 次の一手:
   1. **Phase 1 は「渡した案が受け取り手の物差しで効いたか」で判定する**（11-04 Kira）。完了＝物差しのある 2 テーマ以上で「効いた」が 1 件以上。11-04 時点で EX将棋の 1 件（D-012）。段階・物差し・集計は `docs/quality_eval.md` §6 と調査ルーティン「役立ったかの追跡」。
-  2. 物差しのある 2 テーマ目が要る。11-04 にテーマを入れ替えた: 木＝hAIbit の知識（問い 20 問→ペルソナで選別→Kira の記録の 3 段。問いは haibit-ops Q-016）、土＝YouTube の毎日の投稿（EX Chess・EX将棋、7 日の平均視聴率）。seihai は 12-14 凍結で「効いた」0 件のまま外れた。salon-sites は停止、hAIbit の動きは数えない。
+  2. メタグモは次の変更前に同一ページ群と予測を登録。llm-evolve は同じ親で他経路も14件不採用。hAIbit は継続日数が測れず、12-24 に8週の見直し。YouTube は投稿時刻の比較終了後に次案を検討。
   3. byrepo は主題の実装を拾えない回が続く（F-14）。bybridge も通過 0〜1 件の回が多い。生成過程 facet の効果は未確認（09-28 の ROGII 再テストは主要項目で差なし）で、次の題材で要再検証。
   4. Track A の discussion 観測は GraphQL 専用のため保留中。
 - ★ブロッカー/外部待ち: 物差しのある 2 テーマ目（上記 2）。人の採点待ちではなくなった。
 - 直近の重い判断: **Web 化・課金は現時点では実装しない**。PRF は不採用。`spec.md` §7 の**スコア設計値（0.20 / 0.50 / 0.35）は不変**という禁則を守ること。経緯は `DECISION_LOG.md`。
-- ブランチ: `main`。直す日のコミットは push しないので `origin` より先行していく（push は都度確認）。他は未評価の `prototype/reading-bridge`（未 merge）とタグ `archive/feature-bybridge`。
+- ブランチ: main。直す日のコミットは自動 push しない。未統合の直接引用・多言語・README・reading-bridge は実地分析に判断を記録。
 <!-- CURRENT-END -->
 
 # 作業タスクリスト
