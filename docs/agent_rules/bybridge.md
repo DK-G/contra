@@ -32,7 +32,7 @@ description: contra の citation 2-hop bridge 収集を独立フローとして�
 
 1. **（contra MCP・キー無し）生候補収集**: `mcp__contra__bybridge_collect` を `raw_only=true` で呼ぶ。contra が近傍シードを収集し、共有 referenced_works から bridge プールを構築、`cites:` で bridge を引用する候補を集めてシードのホームドメイン（primary_topic.field）を除外し、各候補に共有 bridge 本数＋betweenness（異分野連結度）を注記して **生候補リストを返す**。
    - 4部構成まで決定論で整形したいだけなら `raw_only=true, structured=true`（`assemble_keyless_bridge_document`）でキー無しの構造化 Track B ドキュメントが得られる（採点 0.0 のプレースホルダ）。
-2. **（エージェント）採点**: 返ってきた各候補を SOLVENT（purpose × mechanism）で採点する。`purpose_sim`（<0.20 で anomaly 棄却）・`mechanism_dist`・`structural_depth`（<0.50 で hollow 棄却）・`has_causal_pm`・`connection_label`・`serendipity_rationale` を付与（byserendipity と同じ採点契約）。bridge 由来候補は betweenness/共有数が高いものを優先的に吟味する。
+2. **（エージェント）採点**: 返ってきた各候補を SOLVENT（purpose × mechanism）で採点する。`purpose_sim`（<0.20 で anomaly 棄却）・`mechanism_dist`・`structural_depth`（<0.50 で hollow 棄却）・`has_causal_pm`・`connection_label`・`serendipity_rationale` を付与（byserendipity と同じ採点契約。`cited_by_count`・`venue`・`year` は点の理由にしない）。bridge 由来候補は betweenness/共有数が高いものを優先的に吟味する。
 3. **（contra MCP・キー無し）post-gate と出力**: 採点済み候補を `mcp__contra__delegate_finalize` に渡し、決定論ゲート（anomaly / near-cap / serendipity / hollow / percentile / output_floor / fallback / M3）を再適用して Track B markdown を得る。
 4. **（エージェント）プローズ仕上げ**: 4部構成を磨く（論文固有の発見に基づく）。
 

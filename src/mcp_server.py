@@ -1164,6 +1164,8 @@ class StdinMcpServer:
                                 "scoring: purpose_sim (0-1), mechanism_dist (0-1), optional structural_depth "
                                 "(0-1) and has_causal_pm (bool), connection_label, serendipity_rationale, and "
                                 "optional relationship/summary/caution prose. "
+                                "Score from the title/abstract/concept_tags only: cited_by_count, venue "
+                                "and year are there for the output's citation lines, not as evidence of fit. "
                                 "SCORING GUIDANCE (anti-tie): use the FULL 0-1 range with two decimals — do "
                                 "not cluster on grid values like 0.80/0.70 (observed failure: every hit tied "
                                 "at 0.56 and became unrankable). If two candidates feel equal, compare them "
